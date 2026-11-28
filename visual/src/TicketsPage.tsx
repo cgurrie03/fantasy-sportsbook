@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {isDevelopment} from './environment';
 import {bookSection,live,receipt} from './live';
+import {currentTicketNames} from './currentTicketNames';
+import {StreakBadge,bettingStreak} from './BettingStreak';
 import { Badge, PageHeading, Icon, Empty } from "./ui";
 import { GroupedPicks } from "./GroupedPicks";
 import { PickLabel } from "./PickLabel";
@@ -48,7 +50,7 @@ export function TicketsPage({
       const data=await bookSection({history:'tickets',...(all?{}:{mine:'1'}),status,sort,...(week==='all'?{}:{week}),
         ...(!all||participant==='all'?{}:{participant}),...(query?{search:query}:{}),...(cursor?{cursor:JSON.stringify(cursor)}:{})},signal);
       if(signal.aborted||live()?.user.id!==context.user.id)return;
-      const rows=data.tickets.map((row:unknown)=>receipt(row,context));
+      const rows=data.tickets.map((row:unknown)=>receipt(all?currentTicketNames(row,context):row,context));
       setRemote(previous=>cursor?[...new Map([...previous,...rows].map(row=>[row.id,row])).values()]:rows);setPage(data);
     }catch(e){if(!signal.aborted)setError((e as Error).message);}
     finally{if(!signal.aborted)setLoading(false);}
@@ -249,8 +251,8 @@ export function TicketsPage({
                         ? t.picks[0].detail
                         : t.picks.length + "-Leg Parlay"}
                     </strong>
-                    {all && (
-                      <small>{t.participant || profileTeam.manager}</small>
+                    {(all||bettingStreak(t.walletId)>0) && (
+                      <small>{t.participant || profileTeam.manager} <StreakBadge walletId={t.walletId}/></small>
                     )}
                   </div>
                   {!single && (

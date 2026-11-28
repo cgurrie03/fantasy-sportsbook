@@ -10,7 +10,7 @@ import { BalanceHistory, userBalance } from "./BalanceHistory";
 import { TicketProgress } from "./TicketProgress";
 import { RewardCards, type EarnedReward } from "./RewardOffers";
 import { WeeklyOfferDetails, type WeeklyOffer } from "./WeeklyOffers";
-import { fantasyRewards } from "../server/fantasy-rewards";
+import {StreakBadge,bettingStreak,earnedRewardLabel} from './BettingStreak';
 import { routeUrl, navigate, currentRoute, routeQuery, sharedTicketPath, sharedTicketId } from "./routing";
 import { useEffect, useRef, useState } from "react";
 import { Icon, Mark, Modal, Badge, Empty } from "./ui";
@@ -575,6 +575,7 @@ export default function App() {
       const rows=next.tickets.map((t:any)=>receipt(t,next));
       setTickets(rows);setTicket(rows.find((t:Ticket)=>t.id===accepted.ticket_id)||null);
       requestKey.current=crypto.randomUUID();setSelected([]);setUpdates([]);setBoost(0);setOfferId(null);setSlipOpen(false);setModal("receipt");
+      void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id)setRewards(data);}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
     } catch(e){
       const message=(e as Error).message;setToast(message);setModal(null);setSlipOpen(true);
       try{const next=await bookRequest();(window as any).__boffLive=next;const changes=selected.flatMap(p=>{const after=currentPick(p,next);return after&&(after.odds!==p.odds||after.decimalOdds!==p.decimalOdds||after.line!==p.line)?[{before:p,after}]:[]});setUpdates(changes);if(!changes.length&&/changed/i.test(message))setToast("Prices Refreshed. Review Your Slip And Place Again.");}catch{}
@@ -685,6 +686,7 @@ export default function App() {
         <h2>
           Bet Slip <span>{selected.length}</span>
         </h2>
+        {bettingStreak(live()?.user.walletId)>0&&<span className="slip-streak-owner">{live()?.user.name} <StreakBadge walletId={live()?.user.walletId}/></span>}
         {appliedBoost > 0 && <Badge tone="gold">Boost Applied</Badge>}
         {selected.length > 0 && (
           <button
@@ -732,7 +734,7 @@ export default function App() {
               <select value={rewardId} disabled={!rewardEligible || placing} onChange={event=>setRewardId(event.target.value)}>
                 <option value="">No reward</option>
                 {rewards.filter(reward=>reward.ready).map(reward=><option value={reward.id} key={reward.id}>
-                  {reward.percent}% · {fantasyRewards[reward.achievement].label}
+                  {reward.percent}% · {earnedRewardLabel(reward.achievement)}
                 </option>)}
               </select>
               {!rewardEligible && <small>Choose selections without an existing boost to use a reward.</small>}
@@ -1386,6 +1388,7 @@ export default function App() {
                       </Badge>
                     </div>
                   </div>
+                  {bettingStreak(ticket.walletId)>0&&<p>{ticket.participant} <StreakBadge walletId={ticket.walletId}/></p>}
                   {ticket.picks.length > 1 && (
                     <h3 className="ticket-kind">
                       {ticket.picks.length}-Leg Parlay
@@ -1500,7 +1503,7 @@ export default function App() {
       )}
       {rewardNotice.length > 0 && !modal && <Modal title="Fantasy Rewards Earned" onClose={dismissRewardNotice}>
         <ul>{rewardNotice.map(reward => <li key={reward.id}>
-          {fantasyRewards[reward.achievement].label} · {reward.percent}% profit boost{!reward.ready && " · Available next season"}
+          {earnedRewardLabel(reward.achievement)} · {reward.percent}% profit boost{!reward.ready && " · Available next season"}
         </li>)}</ul>
         <button className="button primary" onClick={() => {
           dismissRewardNotice();

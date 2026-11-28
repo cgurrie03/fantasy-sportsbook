@@ -1,4 +1,5 @@
 import { OwnerEmailCommunications } from "./OwnerEmailCommunications";
+import {StreakBadge} from './BettingStreak';
 import {DevSignIn} from "./DevSignIn";
 import { LeagueIntake } from "../../src/components/LeagueIntake";
 import {IntakeBoundary} from './IntakeBoundary';
@@ -127,6 +128,7 @@ export function LeaguePage({ tickets: leagueTickets }: { tickets: Ticket[] }) {
         .reduce((n, t) => n + t.stake, 0);
       return {
         m,
+        walletId:wallet?.id,
         tickets: wallet?.tickets ?? tickets.length,
         won: wallet?.won ?? tickets.filter((t) => t.status === "Won").length,
         lost: wallet?.lost ?? tickets.filter((t) => t.status === "Lost").length,
@@ -295,7 +297,7 @@ export function LeaguePage({ tickets: leagueTickets }: { tickets: Ticket[] }) {
                       <div className="table-team">
                         <ParticipantAvatar name={b.m.name} team={b.m.team} />
                         <span>
-                          <strong>{b.m.name}</strong>
+                          <strong>{b.m.name} <StreakBadge walletId={b.walletId}/></strong>
                           <small>{b.m.team.name}</small>
                         </span>
                       </div>

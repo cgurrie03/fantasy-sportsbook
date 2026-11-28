@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { fantasyRewards, type RewardKind } from "../server/fantasy-rewards";
+import type { RewardKind } from "../server/fantasy-rewards";
+import {earnedRewardLabel} from './BettingStreak';
 import { auth, live } from "./live";
 import { Badge } from "./ui";
 
 export type EarnedReward = {
-  id: string; achievement: RewardKind; percent: number; week: number; season: number; ready: boolean; seen: boolean;
+  id: string; achievement: RewardKind | 'betting3' | 'betting5' | 'betting7' | 'betting10'; percent: number; week: number; season: number; ready: boolean; seen: boolean;
 };
 
 export function RewardCards({ rewards, select }: { rewards: EarnedReward[]; select: (id: string) => void }) {
   if (!rewards.length) return null;
   return <div className="offers-grid">{rewards.map(reward => (
     <article className="offer-card" key={reward.id}>
-      <div className="offer-top"><h2>{fantasyRewards[reward.achievement].label}</h2><Badge tone="gold">{reward.percent}% Profit Boost</Badge></div>
+      <div className="offer-top"><h2>{earnedRewardLabel(reward.achievement)}</h2><Badge tone="gold">{reward.percent}% Profit Boost</Badge></div>
       <p>Week {reward.week} · {reward.ready ? "Single use · Expires at season end" : "Available next season"}</p>
       <button className="button primary" disabled={!reward.ready} onClick={() => select(reward.id)}>Use Boost</button>
     </article>
@@ -39,7 +40,7 @@ export function RewardCorrections() {
     {weeks.map(week => <div key={week.season + "-" + week.week}>
       <h4>{week.season} · Week {week.week}</h4>
       {week.awards.map(award => <div className="member-row" key={award.id}>
-        <span>{award.team} · {fantasyRewards[award.achievement].label} · {award.percent}%</span>
+        <span>{award.team} · {earnedRewardLabel(award.achievement)} · {award.percent}%</span>
         {award.removed ? <Badge>Removed</Badge> : award.used ? <Badge>Redeemed</Badge>
           : <button className="button quiet" disabled={pending} onClick={() => {
             if (window.confirm("Remove this unused reward?")) void load(award.id);

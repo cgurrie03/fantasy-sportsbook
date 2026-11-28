@@ -1,4 +1,6 @@
 /* Owner desktop review: markets first, compact context, no promotional slogans. */
+.betting-streak{display:inline-flex;align-items:center;gap:3px;color:var(--boost-price);font-size:12px;line-height:1.2;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums;}
+.slip-streak-owner{display:inline-flex;align-items:center;gap:5px;font-size:10px;max-width:45%;overflow-wrap:anywhere;}
 :root {
   --header-offset: calc(var(--environment-bar-height) + var(--app-header-height));
 }

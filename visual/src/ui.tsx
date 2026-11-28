@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 const shapes: Record<string, ReactNode> = {
+  flame: <path d="M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 1-5 3-7 0 3 1 4 2 4 2-2 2-5 1-9Zm0 12c-2 2-3 3-3 5a3 3 0 0 0 6 0c0-2-2-3-3-5Z" />,
   crown: (
     <>
       <path d="m3 6 4 4 5-7 5 7 4-4-2 12H5Z" />
