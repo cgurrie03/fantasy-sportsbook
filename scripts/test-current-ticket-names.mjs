@@ -5,8 +5,12 @@ const data={book:{payload:{teams:[{id:'a',name:'Current Team'},{id:'b',name:'Cur
 const current=currentTicketNames(row,data);
 assert.equal(current.ticket_legs[0].selection,'Current Team -3.5');assert.equal(current.ticket_legs[0].matchup,'Current Team vs. Current Opponent');
 assert.equal(current.ticket_legs[0].accepted_odds,-110);assert.equal(row.ticket_legs[0].selection,'Old Team -3.5');
-assert.deepEqual(currentTicketParticipant({id:'a',name:'Old Team · Historical Team'},data),{id:'a',name:'Current Team'});
+assert.equal(currentTicketParticipant({id:'a',name:'Old Team · Historical Team'},data),null);
 assert.deepEqual(currentTicketParticipant({id:'wallet-id',name:'Co-manager'},data),{id:'wallet-id',name:'Co-manager'});
-assert.equal(currentTicketNames({...row,team_id:'a',bettor_display_name:'Old Team'},data).bettor_display_name,'Current Team');
+assert.equal(currentTicketNames({...row,team_id:'a'},data).bettor_display_name,'Bettor Not Recorded');
 assert.equal(currentTicketNames({...row,team_id:'a',user_wallet_id:'wallet-id',bettor_display_name:'Co-manager'},data).bettor_display_name,'Co-manager');
+const people={...data,standingsWallets:[{id:'wallet-id',name:'Actual Bettor'}]};
+assert.equal(currentTicketParticipant({id:'wallet-id',name:'oldusername'},people).name,'Actual Bettor');
+assert.equal(currentTicketNames({...row,team_id:'a',user_wallet_id:'wallet-id',bettor_display_name:'oldusername'},people).bettor_display_name,'Actual Bettor');
+assert.equal(currentTicketNames({...row,team_id:'a',bettor_display_name:'Known Historical Bettor'},data).bettor_display_name,'Known Historical Bettor');
 console.log('PASS: current names across labels/matchups, unchanged accepted terms and source records.');
