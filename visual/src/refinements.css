@@ -6542,4 +6542,16 @@ h4 {
 .guide-credit-example { padding:16px 0; }
 .guide-credit-example strong { display:block; color:var(--gold); margin-bottom:6px; }
 .offer-matchup-context { display:block; margin-top:6px; color:var(--text); line-height:1.5; }
+.bets-overview {margin-bottom:24px;padding:20px 24px;border:1px solid var(--line);border-radius:12px;background:var(--surface);}
+.bets-overview-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;}
+.bets-overview-heading p {margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.bets-overview-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0;}
+.bets-overview-metrics > div {min-width:0;}
+.bets-overview-metrics dt {font-size:12px;line-height:1.5;color:var(--muted);}
+.bets-overview-metrics dd {margin:6px 0;font-size:24px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.bets-overview-metrics small {display:block;color:var(--muted);font-size:11px;line-height:1.5;}
+.bets-summary-profit {color:var(--boost-price);}
+.bets-overview-outcomes {display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.5;}
+.bets-overview-outcomes strong {margin-inline-start:5px;color:var(--text);font-variant-numeric:tabular-nums;}
+@media(max-width:600px){.bets-overview {padding:16px;}.bets-overview-heading {gap:12px;margin-bottom:16px;}.bets-overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;}.bets-overview-metrics dd {font-size:22px;}.bets-overview-outcomes {gap:8px 16px;}}
 @media(max-width:480px) { .guide-credit-timeline article { gap:12px; padding:14px; } .guide-credit-amount { flex-basis:52px; font-size:22px; } }

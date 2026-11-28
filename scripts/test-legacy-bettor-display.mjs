@@ -12,7 +12,7 @@ try{
  CREATE TABLE league_memberships(league_id uuid,team_id uuid,user_id uuid,display_name text);
  CREATE TABLE user_wallets(id uuid PRIMARY KEY,league_id uuid,team_id uuid,user_id uuid,display_name text);
  CREATE TABLE boff_dev_internal.co_manager_links(league_id uuid,team_id uuid,user_id uuid,display_name text);
- CREATE TABLE tickets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),league_id uuid,team_id uuid,user_wallet_id uuid,bettor_display_name text,nfl_season integer DEFAULT 2026,market_week integer DEFAULT 1,placed_at timestamptz DEFAULT now(),stake numeric DEFAULT 10,status text DEFAULT 'LOST');
+ CREATE TABLE tickets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),league_id uuid,team_id uuid,user_wallet_id uuid,bettor_display_name text,nfl_season integer DEFAULT 2026,market_week integer DEFAULT 1,placed_at timestamptz DEFAULT now(),stake numeric DEFAULT 10,status text DEFAULT 'LOST',actual_payout numeric DEFAULT 0);
  CREATE TABLE ticket_legs(ticket_id uuid,leg_number integer,selection text,matchup text);
  CREATE FUNCTION sportsbook_private.is_member(p uuid) RETURNS boolean LANGUAGE sql AS $$SELECT EXISTS(SELECT FROM public.league_memberships WHERE league_id=p AND user_id=auth.uid())$$;`);
  const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -41,7 +41,22 @@ try{
  await db.query("UPDATE league_memberships SET display_name='Replacement Manager' WHERE team_id=$1",[a]);await db.exec(sql);
  assert.equal((await page(false,wa)).tickets.find(t=>!t.user_wallet_id).bettor_display_name,'Primary Bettor');
  assert.deepEqual((await db.query('SELECT * FROM tickets ORDER BY id')).rows,before);
+ await db.query("UPDATE tickets SET status='WON',actual_payout=30 WHERE user_wallet_id=$1",[wa]);
+ await db.query("UPDATE tickets SET status='OPEN' WHERE team_id=$1 AND user_wallet_id IS NULL",[diablo]);
+ await db.query("UPDATE tickets SET status='PUSH',actual_payout=10 WHERE user_wallet_id=$1",[wo]);
+ await db.query('UPDATE tickets SET market_week=2 WHERE team_id=$1 AND user_wallet_id IS NULL',[a]);
+ await db.query("INSERT INTO ticket_legs SELECT id,1,'Example Pick','Matchup' FROM tickets WHERE user_wallet_id=$1",[wa]);
+ await db.exec(await fs.readFile('visual/server/filtered-ticket-summary.sql','utf8'));
+ const summarize=async(args={})=>(await db.query('SELECT dev_ticket_history_page($1,p_mine:=$2,p_participant:=$3,p_status:=$4,p_week:=$5,p_search:=$6,p_size:=1) data',[league,args.mine??false,args.person??null,args.status??'All',args.week??null,args.search??''])).rows[0].data;
+ const allSummary=await summarize();assert.equal(allSummary.tickets.length,1);
+ assert.deepEqual(allSummary.summary,{count:4,openCount:1,openStake:10,wonCount:1,lostCount:1,pushCount:1,voidCount:0,totalStaked:40,returns:30,netProfit:10});
+ assert.equal((await summarize({person:wa})).summary.count,2);
+ assert.equal((await summarize({status:'Won'})).summary.netProfit,20);
+ assert.equal((await summarize({week:2})).summary.netProfit,-10);
+ assert.equal((await summarize({search:'Example Pick'})).summary.count,1);
+ assert.equal((await summarize({mine:true})).summary.count,1);
+ const none=(await summarize({search:'No Match'})).summary;assert.equal(none.count,0);assert.equal(none.netProfit,0);assert.equal(none.returns,0);
  const acl=(await db.query("SELECT relrowsecurity,has_table_privilege('authenticated',oid,'SELECT') member_read FROM pg_class WHERE oid='boff_dev_internal.legacy_bettor_display'::regclass")).rows[0];assert.equal(acl.relrowsecurity,true);assert.equal(acl.member_read,false);
  await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id(99)]);await assert.rejects(()=>page(),/membership required/);
- console.log('PASS: owner-confirmed legacy names, combined filters, preserved co-managers and personal access, stable attribution, immutable tickets and private storage.');
+ console.log('PASS: owner-confirmed names and access; full filtered summaries across pagination, participant/status/week/search, personal scope and empty results.');
 }finally{await db.close();}

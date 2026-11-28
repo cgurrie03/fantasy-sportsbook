@@ -7,7 +7,6 @@ import { Badge, PageHeading, Icon, Empty } from "./ui";
 import { GroupedPicks } from "./GroupedPicks";
 import { PickLabel } from "./PickLabel";
 import { PickProgress } from "./TicketProgress";
-import { userBalance } from "./BalanceHistory";
 import { routeQuery } from "./routing";
 import {
   league,
@@ -20,6 +19,8 @@ import {
   ticketReturn,
 } from "./model";
 import type { Ticket } from "./model";
+type TicketSummary={count:number;openStake:number;openCount:number;wonCount:number;lostCount:number;pushCount:number;voidCount:number;totalStaked:number;returns:number;netProfit:number};
+const emptySummary:TicketSummary={count:0,openStake:0,openCount:0,wonCount:0,lostCount:0,pushCount:0,voidCount:0,totalStaked:0,returns:0,netProfit:0};
 export function TicketsPage({
   all = false,
   tickets,
@@ -41,7 +42,7 @@ export function TicketsPage({
         ),
     );
   const [remote,setRemote]=useState<Ticket[]>([]);
-  const [page,setPage]=useState<{next:unknown;summary:{count:number;openStake:number};weeks:number[];participants:{id:string;name:string}[]}>({next:null,summary:{count:0,openStake:0},weeks:[],participants:[]});
+  const [page,setPage]=useState<{next:unknown;summary:TicketSummary;weeks:number[];participants:{id:string;name:string}[]}>({next:null,summary:emptySummary,weeks:[],participants:[]});
   const [loading,setLoading]=useState(false),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
   const [controller,setController]=useState<AbortController|null>(null);
   async function load(cursor:unknown,signal:AbortSignal){
@@ -103,33 +104,28 @@ export function TicketsPage({
             ? time(a) - time(b)
             : time(b) - time(a);
     });
+  const summary:TicketSummary=live()?page.summary:visible.reduce((s,t)=>({
+    count:s.count+1,openCount:s.openCount+Number(t.status==='Open'),openStake:s.openStake+(t.status==='Open'?t.stake:0),
+    wonCount:s.wonCount+Number(t.status==='Won'),lostCount:s.lostCount+Number(t.status==='Lost'),pushCount:s.pushCount+Number(t.status==='Push'),voidCount:s.voidCount+Number(t.status==='Voided'),
+    totalStaked:s.totalStaked+t.stake,returns:s.returns+(t.status==='Won'?ticketReturn(t):0),netProfit:s.netProfit+(t.status==='Won'?ticketReturn(t)-t.stake:t.status==='Lost'?-t.stake:0),
+  }),emptySummary);
+  const summaryReady=!live()||(!error&&(!loading||remote.length>0));
+  const countValue=(value:number)=>summaryReady?value.toLocaleString():'—';
+  const amountValue=(value:number,signed=false)=>summaryReady?(signed&&value>0?'+':'')+money(value):'—';
+  const settled=Number(summary.wonCount)+Number(summary.lostCount);
   return (
     <>
       <PageHeading title={all ? "All Bets" : "My Bets"} />
-      <div className="ticket-summary">
-        <div>
-          <span>Balance</span>
-          <strong>
-            {money(userBalance(profileTeam.manager, tickets))}{" "}
-            <small>credits</small>
-          </strong>
-        </div>
-        <div>
-          <span>Open Stake</span>
-          <strong>
-            {live()?money(Number(page.summary.openStake)):money(
-              tickets
-                .filter((t) => t.status === "Open")
-                .reduce((n, t) => n + t.stake, 0),
-            )}
-          </strong>
-        </div>
-        <div>
-          <span>Tickets</span>
-          <strong>{live()?page.summary.count:tickets.length}</strong>
-        </div>
-        <Badge>{live()?(isDevelopment?"Dev Credits":"Virtual Credits"):"Example Data"}</Badge>
-      </div>
+      <section className="bets-overview" aria-label={all?'League Betting Summary':'Your Betting Summary'} aria-busy={loading}>
+        <div className="bets-overview-heading"><p>Totals For Selected Filters</p><Badge>{live()?(isDevelopment?'Dev Credits':'Virtual Credits'):'Example Data'}</Badge></div>
+        <dl className="bets-overview-metrics">
+          <div><dt>Bets Placed</dt><dd>{countValue(summary.count)}</dd><small>{amountValue(Number(summary.totalStaked))} in total stakes</small></div>
+          <div><dt>Open Bets</dt><dd>{countValue(summary.openCount)}</dd><small>{amountValue(Number(summary.openStake))} in open stakes</small></div>
+          <div><dt>Won Bets</dt><dd>{countValue(summary.wonCount)}</dd><small>{amountValue(Number(summary.returns))} returned</small></div>
+          <div><dt>Net Profit</dt><dd className={summaryReady&&Number(summary.netProfit)>0?'bets-summary-profit':undefined}>{amountValue(Number(summary.netProfit),true)}</dd><small>{!summaryReady?'—':settled?`${Math.round(Number(summary.wonCount)/settled*100)}% win rate`:'No decided bets'}</small></div>
+        </dl>
+        <div className="bets-overview-outcomes"><span>Lost Bets <strong>{countValue(summary.lostCount)}</strong></span><span>Pushed Bets <strong>{countValue(summary.pushCount)}</strong></span><span>Voided Bets <strong>{countValue(summary.voidCount)}</strong></span></div>
+      </section>
       <div className={"ticket-tools " + (all ? "all-bets-tools" : "")}>
         <div className="segmented" aria-label="Ticket Status">
           {["All", "Open", "Won", "Lost", "Push"].map((s) => (
