@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {isDevelopment} from './environment';
 import {bookSection,live,receipt} from './live';
-import {currentTicketNames} from './currentTicketNames';
+import {currentTicketNames,currentTicketParticipant} from './currentTicketNames';
 import {StreakBadge,bettingStreak} from './BettingStreak';
 import { Badge, PageHeading, Icon, Empty } from "./ui";
 import { GroupedPicks } from "./GroupedPicks";
@@ -51,7 +51,7 @@ export function TicketsPage({
         ...(!all||participant==='all'?{}:{participant}),...(query?{search:query}:{}),...(cursor?{cursor:JSON.stringify(cursor)}:{})},signal);
       if(signal.aborted||live()?.user.id!==context.user.id)return;
       const rows=data.tickets.map((row:unknown)=>receipt(all?currentTicketNames(row,context):row,context));
-      setRemote(previous=>cursor?[...new Map([...previous,...rows].map(row=>[row.id,row])).values()]:rows);setPage(data);
+      setRemote(previous=>cursor?[...new Map([...previous,...rows].map(row=>[row.id,row])).values()]:rows);setPage({...data,participants:all?data.participants.map((m:{id:string;name:string})=>currentTicketParticipant(m,context)):data.participants});
     }catch(e){if(!signal.aborted)setError((e as Error).message);}
     finally{if(!signal.aborted)setLoading(false);}
   }
