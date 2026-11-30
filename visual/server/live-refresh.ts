@@ -256,7 +256,7 @@ Deno.serve(async(req:Request)=>{
     pricingStage='publish';
     await db('rpc/publish_dev_book','POST',{p_league:'13121261-5398-4391-8240-000000000003',p_book:book});
    }
-  }catch(e){console.error('dev_pricing_failed',e instanceof Error?e.message:'unknown');await db('dev_current_book?league_id=eq.13121261-5398-4391-8240-000000000003'+(e instanceof Error&&e.message==='pricing_live_clock_unavailable'?'&payload->>gamesActive=eq.false':'&valid_until=lt.'+iso(Date.now())),'PATCH',{last_error:('pricing_'+pricingStage+'_'+(e instanceof Error?e.message:'unknown')).slice(0,120)});}
+  }catch(e){console.error('dev_pricing_failed',e instanceof Error?e.message:'unknown');await db('dev_current_book?league_id=eq.13121261-5398-4391-8240-000000000003','PATCH',{last_error:('pricing_'+pricingStage+'_'+(e instanceof Error?e.message:'unknown')).slice(0,120),valid_until:iso(Date.now()-1)});}
  }
  let settled=0;if(!productionPolicy?.warmup)try{settled=await settleDevWeeks(db,state,schedule,source)}catch{console.error('dev_settlement_retry');}
  const [futuresCache]=await db(`dev_live_cache?key=eq.league:${LEAGUE}&select=payload`);
@@ -295,6 +295,7 @@ Deno.serve(async(req:Request)=>{
     message=renderAccountEmail('confirmation',visual,details,visual.edition.tickets[0]);
    }else message=renderNotificationEmail(event.kind as NotificationEvent,event.withDetails===true,details,
     origin,path,futuresCache.payload.metadata?.leagueName,visual);
+   if(event.kind==="reward"&&event.details?.Achievement)message.subject=`Boff · ${event.details.Achievement} Boost Earned`;
    if(event.email&&isSwitchableEmail(event.kind)){
     const reports=await db("rpc/dev_email_switcher","POST",{p_user:event.userId,p_kind:event.kind,p_week:Number(event.details?.Week??state.week),p_primary:leagueId});
     if(reports.length)message=renderLeagueSwitcherEmail(reports,event.kind,origin,leagueId);
@@ -307,5 +308,5 @@ Deno.serve(async(req:Request)=>{
  }catch{console.error("dev_notification_capture_retry");}
  await save('nfl',{season:state.season,week:state.week,games,activeGames:games.filter(g=>g.state==='in_progress').length,cadenceMinutes:minutes},now,minutes===1?1:5,nfl.refresh_count,nfl.payload);
  return Response.json({status:'refreshed',leagueRefreshed:!!due,cadenceMinutes:minutes,settled,mode:productionPolicy?.warmup?'warmup':'scheduled'});
- }catch(e){const code=e instanceof Error&&/^[a-z_0-9]{1,60}$/.test(e.message)?e.message:'refresh_failed';if(claimed){const retry=nextRefresh(Date.now(),5);await Promise.allSettled(['nfl','league:'+LEAGUE].map(key=>db(`dev_live_cache?key=eq.${key}`,'PATCH',{error_code:code,next_refresh_at:retry,lease_until:iso(0)})))}return Response.json({status:'refresh_failed',code},{status:503})}
+ }catch(e){const code=e instanceof Error&&/^[a-z_0-9]{1,60}$/.test(e.message)?e.message:'refresh_failed';if(claimed){await db('dev_current_book?league_id=eq.13121261-5398-4391-8240-000000000003','PATCH',{last_error:code,valid_until:iso(Date.now()-1)}).catch(()=>{});const retry=nextRefresh(Date.now(),5);await Promise.allSettled(['nfl','league:'+LEAGUE].map(key=>db(`dev_live_cache?key=eq.${key}`,'PATCH',{error_code:code,next_refresh_at:retry,lease_until:iso(0)})))}return Response.json({status:'refresh_failed',code},{status:503})}
 });

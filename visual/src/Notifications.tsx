@@ -1,3 +1,5 @@
+import {earnedRewardLabel} from './BettingStreak';
+import type {EarnedReward} from './RewardOffers';
 import {auth,live} from "./live";
 import { LegState } from "./LegState";
 import { PickProgress } from "./TicketProgress";
@@ -96,10 +98,14 @@ export function NotificationsFeed({
   tickets=exampleTickets,
   onClose = () => {},
   supportCount = 0,
+  rewards = [],
+  onRewards = () => {},
 }: {
   onTicket: (t: Ticket, share?: boolean) => void;
   onClose?: () => void;
   supportCount?: number;
+  rewards?: EarnedReward[];
+  onRewards?: () => void;
   tickets?: Ticket[];
 }) {
   const updates=live()?liveUpdates(tickets):previewUpdates;
@@ -118,13 +124,16 @@ export function NotificationsFeed({
     entries.forEach((entry) => observer.observe(entry));
     update();
     return () => observer.disconnect();
-  }, [updates.length,supportCount]);
+  }, [updates.length,supportCount,rewards.length]);
   return (
     <>
       <div className="notification-list" ref={list} tabIndex={0} aria-label="Notification History">
         {supportCount>0&&<article className="notification-entry"><a className="notification-item" href="/platform?section=support" onClick={onClose}>
           <span className="notification-dot gold"/><span><strong>{supportCount} New Support Request{supportCount===1?'':'s'}</strong><small>Review In The Platform Owner Inbox</small></span><Icon name="chevron" size={14}/>
         </a></article>}
+        {rewards.filter(r=>r.achievement.startsWith('betting')).map(r=><article className="notification-entry" key={r.id}>
+          <button className="notification-item" onClick={()=>{onClose();onRewards();}}><span className="notification-dot gold"/><span><strong>{earnedRewardLabel(r.achievement)}</strong><small>{r.percent}% Profit Boost · Ready To Use</small><time>Week {r.week}</time></span><Icon name="arrow" size={14}/></button>
+        </article>)}
         {updates.map((u) => {
           const summary = resolutionSummary(u.ticket, u.text);
           return (
@@ -237,10 +246,14 @@ export function NotificationsFeed({
 }
 export function NotificationBell({
   onTicket,
+  rewards = [],
+  onRewards = () => {},
   tickets=exampleTickets,
 }: {
   onTicket: (t: Ticket, share?: boolean) => void;
   tickets?: Ticket[];
+  rewards?: EarnedReward[];
+  onRewards?: () => void;
 }) {
   const [open, setOpen] = useState(false),
     [read, setRead] = useState(false);
@@ -282,7 +295,7 @@ export function NotificationBell({
         onClick={() => setOpen(!open)}
       >
         <Icon name="bell" size={19} />
-        {(!read||supportCount>0) && <span className="unread-dot" />}
+        {(!read||supportCount>0||rewards.some(r=>!r.seen)) && <span className="unread-dot" />}
       </button>
       {open && (
         <div
@@ -308,6 +321,8 @@ export function NotificationBell({
             </button>
           </div>
           <NotificationsFeed
+            rewards={rewards}
+            onRewards={onRewards}
             tickets={tickets}
             onTicket={onTicket}
             onClose={() => setOpen(false)}

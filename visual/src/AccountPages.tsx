@@ -1,3 +1,4 @@
+import {BettingStreakSettings} from './BettingStreakSettings';
 import { OwnerEmailCommunications } from "./OwnerEmailCommunications";
 import {StreakBadge} from './BettingStreak';
 import {DevSignIn} from "./DevSignIn";
@@ -798,6 +799,7 @@ export function PlatformPage({
           "Overview",
           "Result Review",
           "Operations",
+          "Betting Streaks",
           "Communications",
           "Support Inbox",
           "User Balances",
@@ -955,7 +957,7 @@ export function PlatformPage({
             </button>
           </div>
         </section>
-      ) : tab === "Operations" ? (
+      ) : tab === "Betting Streaks" ? <BettingStreakSettings /> : tab === "Operations" ? (
         <section className="panel">
           <div className="panel-heading">
             <h3>Weekly Schedule</h3>

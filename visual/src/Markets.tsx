@@ -479,7 +479,7 @@ function SlateTicker({ tickets }: { tickets: Ticket[] }) {
     const market=matchup.markets.find(row=>row.kind==="moneyline"&&row.side===side);
     if(!market)return matchup[side].name;
     const pick=feedOption("featuredOdds",options)?currentPick(marketPick(market)):null;
-    return `${matchup[side].name} (${price(pick?.odds??market.odds)})`;
+    return !feedOption("featuredOdds",options)?matchup[side].name:pick?`${matchup[side].name} (${price(pick.odds)})`:`${matchup[side].name} (Line Closed)`;
   };
   const additionalBoost=(matchup:Matchup)=>feedOption("featuredOdds",options)?matchup.markets.flatMap(row=>{
     if(row.kind==="moneyline")return [];

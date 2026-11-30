@@ -370,6 +370,7 @@ export default function App() {
     if (!leagueId) return;
     let active = true;
     let notified = false;
+    void auth.rpc("dev_betting_streak_policy").then(({data})=>{if(active&&data&&live())live().streakPolicy=data.rules;});
     async function refreshRewards() {
       if (document.hidden) return;
       const {data,error} = await auth.rpc("list_dev_fantasy_rewards", {p_league:leagueId});
@@ -380,7 +381,7 @@ export default function App() {
       if (!notified && unseen.length) {
         notified = true;
         setRewardNotice(unseen);
-        sendBrowserNotification("reward","Boff · Fantasy reward earned",`reward:${unseen.map(reward=>reward.id).sort().join("|")}`);
+        sendBrowserNotification("reward",unseen.some(reward=>reward.achievement.startsWith("betting"))?"Boff · Betting Streak Boost Earned":"Boff · Fantasy Reward Earned",`reward:${unseen.map(reward=>reward.id).sort().join("|")}`);
       }
     }
     void refreshRewards();
@@ -575,7 +576,7 @@ export default function App() {
       const rows=next.tickets.map((t:any)=>receipt(t,next));
       setTickets(rows);setTicket(rows.find((t:Ticket)=>t.id===accepted.ticket_id)||null);
       requestKey.current=crypto.randomUUID();setSelected([]);setUpdates([]);setBoost(0);setOfferId(null);setSlipOpen(false);setModal("receipt");
-      void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id)setRewards(data);}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
+      void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id){setRewards(data);const earned=data.filter((r:EarnedReward)=>!r.seen&&r.achievement.startsWith("betting"));if(earned.length)setRewardNotice(earned);}}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
     } catch(e){
       const message=(e as Error).message;setToast(message);setModal(null);setSlipOpen(true);
       try{const next=await bookRequest();(window as any).__boffLive=next;const changes=selected.flatMap(p=>{const after=currentPick(p,next);return after&&(after.odds!==p.odds||after.decimalOdds!==p.decimalOdds||after.line!==p.line)?[{before:p,after}]:[]});setUpdates(changes);if(!changes.length&&/changed/i.test(message))setToast("Prices Refreshed. Review Your Slip And Place Again.");}catch{}
@@ -810,7 +811,7 @@ export default function App() {
               <Icon name="arrow" size={16} />
             </button>
             <p className="slip-disclaimer">
-              Free Virtual Credits · Dev
+              Free Virtual Credits{isDevelopment ? " · Dev" : ""}
             </p>
           </div>
         </>
@@ -953,7 +954,7 @@ export default function App() {
               >
                 <Icon name="message" size={20} />
               </button>
-              <NotificationBell tickets={tickets} onTicket={viewTicket} />
+              <NotificationBell rewards={rewards} onRewards={()=>setModal("rewards")} tickets={tickets} onTicket={viewTicket} />
               <a
                 className="profile-button"
                 href={routeUrl("profile")}
@@ -1501,7 +1502,7 @@ export default function App() {
           </button>
         </div>
       )}
-      {rewardNotice.length > 0 && !modal && <Modal title="Fantasy Rewards Earned" onClose={dismissRewardNotice}>
+      {rewardNotice.length > 0 && !modal && <Modal title="Boosts Earned" onClose={dismissRewardNotice}>
         <ul>{rewardNotice.map(reward => <li key={reward.id}>
           {earnedRewardLabel(reward.achievement)} · {reward.percent}% profit boost{!reward.ready && " · Available next season"}
         </li>)}</ul>

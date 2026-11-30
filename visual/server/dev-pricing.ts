@@ -1,6 +1,7 @@
 import {candidates,lineupWithReplacements,score} from './line-model.ts';
 const LEAGUE='1312126153980391424';
-const half=(n:number)=>Math.floor(Math.abs(n))+.5;
+const half=(n:number)=>Math.floor(n)+.5;
+const spreadHalf=(n:number)=>Math.floor(Math.abs(n))+.5;
 const rounded=(n:number)=>Math.round(n*100)/100;
 const american=(p:number)=>{p=Math.min(.99,Math.max(.01,p));const n=p<=.5?(1/p-1)*100:-100*p/(1-p);return Math.sign(n)*Math.max(100,Math.round(Math.abs(n)/10)*10)};
 const houseMargin=1.0476;
@@ -83,7 +84,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
   return {id:db.id,roster_id:r.roster_id,name:primary?.metadata?.team_name||db.team_name,avatar:primary?.metadata?.avatar||primary?.avatar||db.avatar_url,manager:primary?.display_name||primary?.username||db.owner_name,managers:managers.map((u:any)=>u.display_name||u.username),managerProfiles:managers.map((u:any)=>({name:u.display_name||u.username,avatar:u.avatar,sleeperId:String(u.user_id)})),wins,losses,ties,games:wins+losses+ties,pointsFor:rounded((rs.fpts||0)+(rs.fpts_decimal||0)/100),pointsAgainst:rounded((rs.fpts_against||0)+(rs.fpts_against_decimal||0)/100),potentialPoints:rounded((rs.ppts||0)+(rs.ppts_decimal||0)/100),streak:r.metadata?.streak||'',clockVerified:verifiedClock,remainingDeviation:rounded(remainingDeviation),remainingPlayers,finished:remainingPlayers===0&&verifiedClock,currentProjection,pregameProjection:openingTargets?.[db.id]??(!scoringStarted?mean:undefined),projection:mean,observed:Number(actual.custom_points??actual.points??0),matchupId:actual.matchup_id,lineup:lineup.picks.map(p=>({id:p.id,projection:p.projection,replacement:p.replacement||null}))};
  });
  const quotes:any[]=[];const groups=new Map<number,any[]>();for(const t of teams){if(t.matchupId!=null)groups.set(t.matchupId,[...(groups.get(t.matchupId)||[]),t]);}
- for(const [mid,pair]of groups){if(pair.length!==2)continue;const [away,home]=pair;const matchup=String(mid),total=half(away.projection+home.projection),spread=(away.projection>home.projection?-1:1)*half(away.projection-home.projection),sd=Math.hypot(away.remainingDeviation,home.remainingDeviation);
+ for(const [mid,pair]of groups){if(pair.length!==2)continue;const [away,home]=pair;const matchup=String(mid),total=half(away.projection+home.projection),spread=(away.projection>home.projection?-1:1)*spreadHalf(away.projection-home.projection),sd=Math.hypot(away.remainingDeviation,home.remainingDeviation);
   const probability=(margin:number,deviation=sd)=>deviation>0?normal(margin/deviation):margin>0?1:margin<0?0:.5;
   const finished=away.finished&&home.finished;
   const moneylineDecided=away.finished&&home.observed>away.observed||home.finished&&away.observed>home.observed;
@@ -118,8 +119,9 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
    const deadline=new Date(Math.min(close.getTime(),...starts)).toISOString();
    const projection=(rows:any[])=>rows.reduce((sum,p)=>sum+p.liveProjection,0);
    const a=projection(awayPlayers),b=projection(homePlayers);
-   const uncertainty=Math.hypot(...participants.map(p=>p.projection*(gameFor(p.nflTeam)?.remaining??0)));
-   const chance=normal((b-a)/Math.max(2,uncertainty*.32));
+   const uncertainty=Math.hypot(...participants.map(p=>Math.max(3,p.projection*.51)*Math.sqrt(p.gameState==='post'?0:Math.max(1/3600,gameFor(p.nflTeam)?.remaining??0))));
+   const chance=uncertainty>0?normal((b-a)/uncertainty):b>a?1:b<a?0:.5;
+   const reason=live&&(chance<=.01||chance>=.99)?'Outside Supported Odds Range':null;
    const aIds=awayPlayers.map(p=>p.id).sort(),bIds=homePlayers.map(p=>p.id).sort();
    const group=`${matchup}:${kind}:${index??slot}:${aIds.join(',')}:${bIds.join(',')}`;
    for(const [side,members,team,p] of [['away',awayPlayers,away,1-chance],['home',homePlayers,home,chance]] as const){
@@ -128,7 +130,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
     quotes.push({ui_id:uiId,ui_group:group,matchup_key:matchup,kind,side,line:null,odds:price(p),label,
      subject:kind==='position_group'?`Starting ${slot}s`:`${awayPlayers[0].name} vs ${homePlayers[0].name}`,
      team_id:team.id,home_team_id:home.id,away_team_id:away.id,home_projection:b,away_projection:a,boost_pct:0,featured:'',
-     metadata:{...(kind==='position_group'?{away_player_ids:aIds,home_player_ids:bIds}:{player_id:bIds[0],opponent_player_id:aIds[0]}),slot,live,cutoff:deadline,cutoff_at:deadline}});
+     metadata:{...(kind==='position_group'?{away_player_ids:aIds,home_player_ids:bIds}:{player_id:bIds[0],opponent_player_id:aIds[0]}),slot,live,cutoff:reason?'2000-01-01T00:00:00Z':deadline,cutoff_at:reason?'2000-01-01T00:00:00Z':deadline,...(reason?{close_reason:reason}:{})}});
    }
   };
   league.roster_positions.forEach((slot:string,index:number)=>{
@@ -162,7 +164,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
     normal((player.projection-line)/deviation));
   }
  }
- if(quotes.length<36||teams.some((t:any)=>!Number.isFinite(t.projection)||t.projection<=0))throw Error('pricing_incomplete');
+ if(quotes.length<36||teams.some((t:any)=>!Number.isFinite(t.projection)))throw Error('pricing_incomplete');
  const active=[...games.values()].some(g=>g.state==='in');const minutes=refreshMinutes??(active?5:60);
  if(first&&Date.parse(first)>Date.now()){
   const projections=teams.map(t=>t.projection);

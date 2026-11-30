@@ -6555,3 +6555,31 @@ h4 {
 .bets-overview-outcomes strong {margin-inline-start:5px;color:var(--text);font-variant-numeric:tabular-nums;}
 @media(max-width:600px){.bets-overview {padding:16px;}.bets-overview-heading {gap:12px;margin-bottom:16px;}.bets-overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;}.bets-overview-metrics dd {font-size:22px;}.bets-overview-outcomes {gap:8px 16px;}}
 @media(max-width:480px) { .guide-credit-timeline article { gap:12px; padding:14px; } .guide-credit-amount { flex-basis:52px; font-size:22px; } }
+
+/* Compact controls without collapsing labels or creating a second modal scroller. */
+body:has(dialog[open]) {overflow:hidden;}
+.betslip .slip-actions,.slip-tools,.bet-slip-user {gap:10px;flex-wrap:wrap;}
+.betting-streak {margin-inline:5px;flex-shrink:0;}
+@media(max-width:600px){
+ .fantasy-reward-settings .reward-rule-header {display:none;}
+ .fantasy-reward-settings .reward-rule-row {padding-block:8px;gap:6px 10px;}
+ .fantasy-reward-settings .reward-rule-row input[type=number] {min-height:34px;padding:5px 8px;}
+ .fantasy-reward-settings .reward-groups {gap:10px;}
+ .fantasy-reward-settings .reward-group h3 {padding-bottom:4px;}
+}
+
+.streak-toggle {display:flex;align-items:center;gap:10px;margin-block:16px;}
+.streak-milestones {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:12px;}
+.streak-milestone {display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:8px;}
+.streak-settings label {display:grid;gap:6px;font-size:12px;min-width:0;}
+.streak-settings input,.streak-settings select {width:100%;min-width:0;}
+.streak-expiry {max-width:320px;margin-block:16px;}
+.streak-save {display:flex;justify-content:flex-end;margin-top:16px;}
+
+.slip-title {gap:10px;flex-wrap:wrap;}
+.slip-streak-owner {display:flex;align-items:center;gap:7px;margin-inline-end:8px;}
+
+.streak-settings fieldset {border:0;padding:0;margin:0;min-width:0;}
+.streak-settings .streak-toggle .toggle-row {display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;}
+.streak-settings .streak-toggle .toggle-row > span:first-child {flex:none;}
+.streak-settings .streak-toggle .switch {flex-shrink:0;}

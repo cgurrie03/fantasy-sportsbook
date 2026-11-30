@@ -31,6 +31,12 @@ assert.ok(book.quotes.every(q=>Number.isFinite(q.odds)));
 // A fresh pregame comparison has more uncertainty than just the last player.
 const pre=await build(f=>{for(const g of f.games){g.status='pre_game';g.start_time=Date.parse(future);}for(const m of f.matchups)m.points=0;});
 assert.ok(pre.payload.teams[0].remainingDeviation>book.payload.teams[1].remainingDeviation);
+const missingClock=await build(f=>{f.games[1].status='in_game';f.games[1].metadata.quarter_num=4;});
+assert.ok(missingClock.quotes.every(q=>q.metadata.close_reason));
+const negative=await build(f=>{f.matchups[0].points=-1;f.matchups[1].points=0;});
+assert.ok(negative.quotes.every(q=>Number.isFinite(q.odds)));
+const lastSecond=await build(f=>{f.games[1].status='in_game';f.games[1].metadata.quarter_num=4;f.games[1].metadata.time_remaining='0:01';f.matchups[1].players_points['2-0']=0;});
+assert.ok(lastSecond.quotes.filter(q=>['player_h2h','position_group'].includes(q.kind)).every(q=>q.metadata.close_reason==='Outside Supported Odds Range'));
 const db=new PGlite();
 try{
  await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA boff_dev_internal;
@@ -48,9 +54,13 @@ try{
  assert.equal((await db.query('SELECT boff_dev_internal.weekly_quote_close_reason($1,$2) reason',[incomplete,ml])).rows[0].reason,'Game State Unavailable');
  await db.query('INSERT INTO dev_current_book VALUES($1,$2)',[ids[0],book.payload]);
  await db.query('INSERT INTO sportsbook_markets VALUES($1,$1,$2,$3,$3,$4)',[ids[0],'moneyline',ids[0],ids[1]]);
+ await db.exec(`ALTER TABLE dev_current_book ADD COLUMN last_error text, ADD COLUMN valid_until timestamptz DEFAULT now()+interval '1 hour'`);
+ await db.exec((await fs.readFile('visual/server/refresh-audit-efficiency.sql','utf8')).split('DO $$ DECLARE body text;BEGIN')[0]+'COMMIT;');
  await db.exec('CREATE TRIGGER enforce_game_state BEFORE INSERT ON ticket_legs FOR EACH ROW EXECUTE FUNCTION boff_dev_internal.check_player_quote_cutoff()');
  await assert.rejects(()=>db.query("INSERT INTO ticket_legs VALUES($1,'{}')",[ids[0]]),/Market closed/);
  await db.query('UPDATE dev_current_book SET payload=$1',[closeGame.payload]);await db.query("INSERT INTO ticket_legs VALUES($1,'{}')",[ids[0]]);
  await assert.rejects(()=>db.query(`INSERT INTO ticket_legs VALUES($1,'{"metadata":{"cutoff":"2000-01-01T00:00:00Z"}}')`,[ids[0]]),/cutoff/);
+ await db.exec("UPDATE dev_current_book SET last_error='source_unavailable'");
+ await assert.rejects(()=>db.query("INSERT INTO ticket_legs VALUES($1,'{}')",[ids[0]]),/Source Update Required/);
  console.log('PASS: completed matchups and finished-team totals close; already-trailing finished-team ML closes; only remaining players contribute uncertainty; competitive live lines remain; missing states and stale/direct acceptance are blocked.');
 }finally{await db.close();}

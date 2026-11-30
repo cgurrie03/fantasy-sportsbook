@@ -1,3 +1,4 @@
+import {sharedRefresh,invalidateSharedRefresh} from './sharedRefresh';
 import {createClient} from '@supabase/supabase-js';
 import {environment} from './environment';
 export const auth=createClient(`https://${environment.projectRef}.supabase.co`,environment.publishableKey);
@@ -20,11 +21,15 @@ export async function bookRequest(body?:unknown,pricesOnly=false,ticketId="",acc
   if(account)query.set("account","1");
   if(offersVersion)query.set("offers",offersVersion);
  }
- const r=await fetch('/api/book'+(query.size?'?'+query:''),{method:body?'POST':'GET',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',...(!body?{signal:AbortSignal.timeout(30000)}:{})});
+ const read=async()=>{const r=await fetch('/api/book'+(query.size?'?'+query:''),{method:body?'POST':'GET',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',...(!body?{signal:AbortSignal.timeout(30000)}:{})});
  const result=await r.json();
  if(!r.ok)throw Error(result.error||'Unable to connect');
- return result;
-
+ return result;};
+ if(!body&&pricesOnly&&!account){
+  const scope=JSON.stringify([session.user.id,live()?.leagueId,query.toString()]);
+  return sharedRefresh(scope,read);
+ }
+ const value=await read();if(body||!pricesOnly)invalidateSharedRefresh();return value;
 }
 function mergeRows(rows:any[],changes:{upsert:any[];remove:string[]}){
  const byId=new Map(rows.map(row=>[String(row.id),row]));

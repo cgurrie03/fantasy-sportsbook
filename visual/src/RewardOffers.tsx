@@ -5,7 +5,7 @@ import { auth, live } from "./live";
 import { Badge } from "./ui";
 
 export type EarnedReward = {
-  id: string; achievement: RewardKind | 'betting3' | 'betting5' | 'betting7' | 'betting10'; percent: number; week: number; season: number; ready: boolean; seen: boolean;
+  expiresAt?: string; id: string; achievement: RewardKind | `betting${number}`; percent: number; week: number; season: number; ready: boolean; seen: boolean;
 };
 
 export function RewardCards({ rewards, select }: { rewards: EarnedReward[]; select: (id: string) => void }) {
@@ -13,7 +13,7 @@ export function RewardCards({ rewards, select }: { rewards: EarnedReward[]; sele
   return <div className="offers-grid">{rewards.map(reward => (
     <article className="offer-card" key={reward.id}>
       <div className="offer-top"><h2>{earnedRewardLabel(reward.achievement)}</h2><Badge tone="gold">{reward.percent}% Profit Boost</Badge></div>
-      <p>Week {reward.week} · {reward.ready ? "Single use · Expires at season end" : "Available next season"}</p>
+      <p>Week {reward.week} · {reward.ready ? reward.expiresAt ? "Single use · Expires "+new Date(reward.expiresAt).toLocaleDateString() : "Single use · Expires at season end" : "Available next season"}</p>
       <button className="button primary" disabled={!reward.ready} onClick={() => select(reward.id)}>Use Boost</button>
     </article>
   ))}</div>;
