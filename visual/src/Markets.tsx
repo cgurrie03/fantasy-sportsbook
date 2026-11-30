@@ -190,7 +190,7 @@ export function OddsButton({
         pick.label +
         ", " +
         (unavailable?(closedReason||'Line Closed Or Unavailable'):price(pick.odds)) +
-        (pick.originalOdds != null
+        (pick.originalOdds != null && !unavailable
           ? ", Boosted From " + price(pick.originalOdds)
           : "")
       }

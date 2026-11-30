@@ -437,7 +437,7 @@ export default function App() {
     : 1 + (base - 1) * (1 + appliedBoost / 100);
   const odds = selected.length ? american(factor) : 0;
   const futureSlip = selected[0]?.kind==="future";
-  const issue = selected.length && (futureSlip?selected.some(p=>!currentPick(p)):live()?.book.last_error || Date.parse(live()?.book.valid_until||"")<=Date.now()) ? "Prices Are Refreshing. Try Again In A Moment." : !selected.length
+  const issue = live()&&selected.some(p=>!currentPick(p)) ? "A Selected Market Has Closed Or Changed. Remove It To Continue." : selected.length && !futureSlip && (live()?.book.last_error || Date.parse(live()?.book.valid_until||"")<=Date.now()) ? "Prices Are Refreshing. Try Again In A Moment." : !selected.length
     ? "Choose a selection to start."
     : weeklySlot && !weeklyEligible ? "This slip no longer qualifies for the weekly offer."
     : futureSlip && selected[0].family==="future_playoffs" && selected.length<2
