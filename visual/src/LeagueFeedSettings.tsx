@@ -5,6 +5,21 @@ import { Toggle } from "./ui";
 
 const categories = ["Trade","This Week in History","Playoff History","Injury Report","Injury Update","Fantasy Reward",
   "Featured","Big Win","Underdog Watch","Live Score","Parlay Watch","Ticket Placed","Week Recap"];
+const descriptions:Record<string,string>={
+  Trade:"Completed Sleeper trades, grouped by the players and picks each team receives.",
+  "This Week in History":"Notable performances and trades from this same fantasy week in earlier seasons.",
+  "Playoff History":"Past playoff matchups and results from your league.",
+  "Injury Report":"Players with an injury update this week. Reports stop when their game finishes.",
+  "Injury Update":"Players returning from injury or receiving a new availability status.",
+  "Fantasy Reward":"Earned fantasy-performance boosts and qualifying achievements.",
+  Featured:"Published featured matchups, with their current moneylines and applicable boosts.",
+  "Big Win":"Settled winning tickets that meet the profit or positive-odds threshold.",
+  "Underdog Watch":"An underdog currently leading its fantasy matchup by the configured margin.",
+  "Live Score":"Current fantasy matchup scores from the latest league refresh.",
+  "Parlay Watch":"Open parlays with at least this many winning legs.",
+  "Ticket Placed":"New tickets meeting the stake or leg-count threshold.",
+  "Week Recap":"Recent league scoring leaders and notable weekly results.",
+};
 
 export function LeagueFeedSettings() {
   const leagueId=live()?.leagueId;
@@ -38,6 +53,7 @@ export function LeagueFeedSettings() {
           <Toggle label="Show" note={category} disabled={busy} checked={choices[category]!==false}
             onChange={()=>setChoices({...choices,[category]:choices[category]===false})}/>
         </div>
+        <p className="feed-setting-description">{descriptions[category]}</p>
         {choices[category]!==false && <div className="feed-setting-options">{feedOptions.filter(option=>option.category===category).map(option=>
           "min" in option ? <label className="feed-setting-number" key={option.key}>{option.label}
             <input type="number" min={option.min} max={option.max} step={1} disabled={busy}

@@ -623,20 +623,6 @@ export function RivalriesPanel({ notify }: { notify: (s: string) => void }) {
         >
           Clear All
         </button>
-        <button
-          className="button primary compact-button"
-          disabled={disabled}
-          onClick={async () => {
-            try {
-              await persist(settings);
-              notify("Rivalries saved.");
-            } catch (e) {
-              notify(e instanceof Error ? e.message : "Check the rivalries.");
-            }
-          }}
-        >
-          Save Rivalries
-        </button>
         <span className="field-note">
           Up To Three Rival Teams · All Pairings Stay Editable
         </span>
@@ -700,6 +686,9 @@ export function RivalriesPanel({ notify }: { notify: (s: string) => void }) {
           </tbody>
         </table>
       </div>
+      <div className="settings-actions"><button className="button primary" disabled={disabled} onClick={async()=>{
+        try{await persist(settings);notify("Rivalries saved.");}catch(e){notify(e instanceof Error?e.message:"Check the rivalries.");}
+      }}>Save Rivalries</button></div>
       {showHelp && (
         <Modal title="Rivalry Boosts" onClose={() => setShowHelp(false)}>
           <p>

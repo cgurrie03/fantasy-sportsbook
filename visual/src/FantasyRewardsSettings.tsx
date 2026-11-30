@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { fantasyRewards } from "../server/fantasy-rewards";
 import type { RewardKind, RewardRules } from "../server/fantasy-rewards";
 import { auth, live } from "./live";
@@ -29,7 +29,7 @@ export function FantasyRewardsSettings() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const limitedCaps = useRef<Partial<Record<RewardKind,number>>>({});
+  const memberCount = new Set((live()?.standingsWallets??[]).map((member:{id:string})=>member.id)).size;
   const leagueId = live()?.leagueId;
   useEffect(() => {
     if (!leagueId) return;
@@ -102,8 +102,9 @@ export function FantasyRewardsSettings() {
           <div className="reward-groups">
             {rewardGroups.map(([group, kinds]) => (
               <section className="reward-group" key={group}>
-                <h3>{group} <RewardHelp title={`${group} Awards`}>{groupHelp[group]}</RewardHelp></h3>
-                <div className="reward-rule-header"><span>Award</span><span>Boost %</span><span>Users / Week <RewardHelp title={`${group} Recipient Limits`}>This is the maximum number of users per week. Co-managers qualify together, even when their team takes the award above the limit. All removes the limit for that award.</RewardHelp></span></div>
+                <div className="reward-category-heading"><h3>{group} <RewardHelp title={`${group} Awards`}>{groupHelp[group]}</RewardHelp></h3>
+                <button type="button" className="button secondary compact-button" disabled={!memberCount} onClick={()=>setDraft({...draft,maxRecipients:{...draft.maxRecipients,...Object.fromEntries(kinds.map(key=>[key,memberCount]))}})}>Use League Max{memberCount?` (${memberCount})`:""}</button></div>
+                <div className="reward-rule-header"><span>Award</span><span>Boost %</span><span>Users / Week <RewardHelp title={`${group} Recipient Limits`}>The maximum number of eligible Boff participants receiving each award per week. Use League Max applies the current league participant count to this category. Co-managers qualify together, even when that exceeds a cap.</RewardHelp></span></div>
                 {kinds.map(key => {
                   const reward=fantasyRewards[key];
                   const percent=draft.boost?.[key] ?? reward.percent;
@@ -118,10 +119,8 @@ export function FantasyRewardsSettings() {
                     <div className="reward-recipient-cap">
                       <span className="reward-input-label" aria-hidden="true">Users / Week</span>
                       <input aria-label={reward.label+" maximum weekly users"} type="number" min={1} max={128} step={1}
-                        required disabled={cap===0} value={cap===0?"":cap} placeholder={cap===0?"All":undefined}
+                        required value={cap===0?(memberCount||128):cap}
                         onChange={event=>setDraft({...draft,maxRecipients:{...draft.maxRecipients,[key]:event.target.valueAsNumber}})} />
-                      <label><input type="checkbox" aria-label={reward.label+" allow all qualifying recipients"} checked={cap===0}
-                        onChange={event=>{if(event.target.checked)limitedCaps.current[key]=cap;setDraft({...draft,maxRecipients:{...draft.maxRecipients,[key]:event.target.checked?0:limitedCaps.current[key]??defaultCap(key)}});}}/>All</label>
                     </div>
                   </div>;
                 })}

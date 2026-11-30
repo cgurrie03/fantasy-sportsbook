@@ -7,34 +7,37 @@
 .futures-rule-info.icon-button svg {width:18px;height:18px;flex:none;}
 .futures-rule-info:focus-visible {outline:2px solid var(--focus);outline-offset:2px;}
 
-/* Award groups are sections, not cards nested inside a form card. */
+/* Commissioner categories keep their controls together at each breakpoint. */
 .fantasy-reward-settings fieldset {margin:0;padding:0;border:0;min-width:0;}
 .fantasy-reward-settings .reward-weekly-limit {margin:0 0 18px;gap:4px;}
 .fantasy-reward-settings .reward-weekly-limit .toggle-row {font-size:13px;}
-.fantasy-reward-settings .reward-groups {display:block;columns:2;column-gap:28px;}
-.fantasy-reward-settings .reward-group {break-inside:avoid;display:grid;gap:4px;padding:0;margin:0 0 24px;border:0;border-radius:0;background:transparent;overflow:visible;}
+.fantasy-reward-settings .reward-groups {display:grid;columns:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start;}
+.fantasy-reward-settings .reward-group {display:grid;gap:8px;padding:16px;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:visible;}
+.reward-category-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}
+.reward-category-heading .button {min-height:36px;font-size:12px;white-space:normal;}
 .fantasy-reward-settings .reward-group h3 {display:flex;align-items:center;gap:4px;margin:0;padding:0;font:600 14px/1.4 "Public Sans",sans-serif;color:var(--text);background:none;}
-.fantasy-reward-settings :is(.reward-rule-row,.reward-rule-header) {display:grid;grid-template-columns:minmax(0,1fr) 56px 94px;gap:8px;align-items:center;padding:4px 0;border:0;font-size:12px;}
+.fantasy-reward-settings :is(.reward-rule-row,.reward-rule-header) {display:grid;grid-template-columns:minmax(0,1fr) 72px 116px;gap:10px;align-items:center;padding:4px 0;border:0;font-size:12px;}
 .fantasy-reward-settings .reward-rule-header {font-size:11px;min-height:36px;}
 .fantasy-reward-settings .reward-rule-header > span:last-child {gap:0;}
 .fantasy-reward-settings .reward-rule-header > span:not(:last-child) {display:block;}
 .fantasy-reward-settings .reward-rule-row > .toggle-row {grid-column:auto;min-height:36px;font-size:12px;line-height:1.4;padding:0;}
 .fantasy-reward-settings .reward-rule-row .reward-boost-field {display:block;}
 .fantasy-reward-settings .reward-input-label {display:none;}
-.fantasy-reward-settings .reward-rule-row input[type=number] {height:36px;min-height:36px;padding:5px 7px;font-size:13px;}
-.fantasy-reward-settings .reward-recipient-cap {display:flex;align-items:center;gap:6px;}
-.fantasy-reward-settings .reward-recipient-cap > input {width:50px;flex:0 1 50px;}
+.fantasy-reward-settings .reward-rule-row input[type=number] {height:36px;min-height:36px;width:72px;max-width:100%;margin:0;padding:5px 7px;font-size:13px;box-sizing:border-box;}
+.fantasy-reward-settings .reward-recipient-cap {display:block;align-self:center;}
+.fantasy-reward-settings .reward-recipient-cap > input {width:72px;}
 .fantasy-reward-settings .reward-recipient-cap > label {min-height:36px;font-size:12px;gap:4px;}
 .fantasy-reward-settings .reward-threshold {display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:12px;margin:6px 0 0;font-size:12px;}
 .fantasy-reward-settings .reward-threshold input {height:36px;min-height:36px;}
 
 /* Simple feed categories remain compact; extra controls follow their category. */
-.league-feed-settings .feed-setting-list {display:grid;grid-template-columns:1fr;gap:16px;margin:0;}
-.league-feed-settings .feed-setting {display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start;gap:12px 28px;padding:0;border:0;border-radius:0;min-width:0;}
+.league-feed-settings .feed-setting-list {display:block;columns:2;column-gap:14px;margin:0;}
+.league-feed-settings .feed-setting {display:grid;break-inside:avoid;grid-template-columns:1fr;align-items:start;gap:8px;padding:14px;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;min-width:0;}
+.league-feed-settings .feed-setting-description {font-size:12px;line-height:1.5;color:var(--muted);margin:0;white-space:normal;}
 .league-feed-settings .feed-setting-heading {min-height:36px;gap:8px;}
 .league-feed-settings .feed-setting-heading .toggle-row {gap:6px;min-height:36px;}
 .league-feed-settings .feed-setting-heading .toggle-row strong {font-size:12px;}
-.league-feed-settings .feed-setting-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;min-width:0;}
+.league-feed-settings .feed-setting-options {display:grid;grid-template-columns:1fr;gap:6px;min-width:0;}
 .league-feed-settings .feed-setting-options:empty {display:none;}
 .league-feed-settings .feed-setting-options .toggle-row {padding:0;margin:0;min-height:36px;font-size:12px;border:0;gap:8px;}
 .league-feed-settings .feed-setting-number {margin:0;min-height:36px;font-size:12px;grid-template-columns:minmax(0,1fr) 64px!important;}
@@ -91,22 +94,22 @@
 .streak-settings [aria-label="Streak rule history"] {margin-top:24px;}
 
 @media(max-width:1100px) {
- .fantasy-reward-settings .reward-groups {columns:1;}
- .league-feed-settings .feed-setting {grid-template-columns:210px minmax(0,1fr);gap:12px 20px;}
+ .fantasy-reward-settings .reward-groups {grid-template-columns:1fr;}
+ .league-feed-settings .feed-setting {grid-template-columns:1fr;}
  .league-feed-settings .feed-setting-options {grid-template-columns:1fr;}
 }
 @media(max-width:760px) {
  .fantasy-reward-settings,.league-feed-settings,.streak-settings {padding:16px;}
  .fantasy-reward-settings .reward-weekly-limit {margin-bottom:12px;}
- .fantasy-reward-settings .reward-groups {columns:1;}
- .fantasy-reward-settings .reward-group {margin-bottom:20px;}
+ .fantasy-reward-settings .reward-groups {grid-template-columns:1fr;}
+ .fantasy-reward-settings .reward-group {margin:0;padding:12px;}
  .fantasy-reward-settings .reward-rule-row > .toggle-row {font-size:12px;}
  .fantasy-reward-settings .reward-rule-header {display:grid;}
  .fantasy-reward-settings .reward-rule-header > span {display:block;}
  .fantasy-reward-settings .reward-rule-header > span:last-child {display:inline-flex;}
- .league-feed-settings .feed-setting {grid-template-columns:1fr;gap:4px;}
- .league-feed-settings .feed-setting-list {gap:12px;}
- .league-feed-settings .feed-setting-options {padding-inline-start:12px;gap:4px;}
+ .league-feed-settings .feed-setting {grid-template-columns:1fr;gap:8px;}
+ .league-feed-settings .feed-setting-list {columns:1;}
+ .league-feed-settings .feed-setting-options {padding:0;gap:4px;}
  .weekly-offer-summaries {grid-auto-columns:100%;}
  .market-tabs {gap:18px;min-height:44px;}
  .tabs button,.segmented button {font-size:12px;min-height:40px;}
@@ -140,15 +143,33 @@
  .mobile-bottom nav :is(a,button),.mobile-bottom nav :is(a,button) span {font-size:11px;}
  .main-footer .text-button {font-size:12px;min-height:36px;}
 }
-@media(max-width:360px) {
+@media(max-width:600px) {
  .fantasy-reward-settings .reward-rule-header {display:none;}
  .fantasy-reward-settings .reward-rule-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;padding-block:6px;}
  .fantasy-reward-settings .reward-rule-row > .toggle-row {grid-column:1/-1;}
- .fantasy-reward-settings .reward-rule-row .reward-boost-field {display:grid;gap:4px;}
+ .fantasy-reward-settings .reward-rule-row .reward-boost-field,.fantasy-reward-settings .reward-recipient-cap {display:grid;gap:4px;}
  .fantasy-reward-settings .reward-input-label {display:block;font-size:11px;line-height:1.4;}
- .fantasy-reward-settings .reward-recipient-cap {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;}
+ .fantasy-reward-settings .reward-recipient-cap {grid-template-columns:1fr;}
  .fantasy-reward-settings .reward-recipient-cap > .reward-input-label {grid-column:1/-1;}
  .fantasy-reward-settings .reward-recipient-cap > input {width:100%;}
  .streak-settings .streak-toggle {gap:2px;}
  .streak-settings .streak-toggle .toggle-row {gap:7px;}
 }
+
+.futures-rule-help {white-space:normal;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;}
+.futures-rule-help :is(p,strong,dl) {white-space:normal;max-width:100%;}
+.futures-rule-settings .futures-rule-footer,.futures-rule-settings .toggle-row {border:0;}
+.futures-rule-settings .futures-rule-summary {border:0;padding:0;}
+.timing-outcome {display:grid;gap:7px;justify-items:start;}
+.timing-outcome .badge {font-size:12px;}
+.timing-outcome strong {font-size:16px;line-height:1.4;}
+.timing-outcome small {font-size:12px;color:var(--muted);}
+.live-future-row:has(.timing-outcome) {display:flex;justify-content:space-between;gap:16px;align-items:center;}
+.live-future-row:has(.timing-outcome) .future-options:empty {display:none;}
+.compact-rivalries > .feature-toolbar {margin-bottom:12px;}
+.compact-rivalries > .feature-toolbar h2 {font-family:var(--font-display);font-size:29px;font-weight:500;line-height:1.15;}
+.compact-rivalries .rivalry-toolbar {display:flex;justify-content:flex-start;flex-wrap:wrap;gap:12px;margin:0 0 16px;padding:0;}
+.compact-rivalries .rivalry-toolbar > * {margin:0;}
+.compact-rivalries .rivalry-toolbar > .button.primary {margin-inline-start:auto;}
+.compact-rivalries .rivalry-toolbar .field-note {flex-basis:100%;font-size:12px;}
+@media(max-width:600px){.live-future-row:has(.timing-outcome){align-items:start;flex-direction:column;}.reward-category-heading h3{flex:1 1 auto;}.fantasy-reward-settings .reward-rule-row input[type=number]{width:100%;}.compact-rivalries{padding:16px;}}

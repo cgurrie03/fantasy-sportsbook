@@ -201,7 +201,7 @@ export function OddsButton({
         {pick.originalOdds != null && !unavailable && (
           <del className="original-price">{price(pick.originalOdds)}</del>
         )}
-        <strong>{unavailable?(closedReason?'Closed':'Unavailable'):price(pick.odds)}</strong>
+        <strong>{unavailable?'Closed':price(pick.odds)}</strong>
       </span>
       {selected && <Icon name="check" size={14} />}
     </button>
@@ -1020,6 +1020,7 @@ function PlayerExtras({ selected, onPick }: BoardProps) {
     );
     return (
       m && p.kickoff && p.opponent && !/^bye$/i.test(p.opponent) &&
+      (!live() || p.gameState!=="post" && live().quotes.some((q:any)=>q.kind===(kind==="Fantasy Points"?"player_points":"player_milestone") && q.metadata?.player_id===p.id && q.active!==false && !q.metadata?.close_reason && (!q.metadata?.cutoff||Date.parse(q.metadata.cutoff)>Date.now()))) &&
       !/^(out|ir|pup|suspended)$/i.test(p.injury ?? "") &&
       ((review.enabled && favoritesOnly) || filter.team === "all" ||
         p.roster === Number(filter.team.split(":")[1])) &&
@@ -1042,7 +1043,8 @@ function PlayerExtras({ selected, onPick }: BoardProps) {
           </button>
         ))}
       </div>
-      <section className="panel compact-props">
+      {!eligible.length&&<Empty title="No Open Player Lines">Try another team or position. Closed player lines are hidden.</Empty>}
+      {!!eligible.length&&<section className="panel compact-props">
         {eligible.map((p) => {
           const m = matchups.find((m) =>
             [m.away.roster_id, m.home.roster_id].includes(p.roster),
@@ -1051,7 +1053,8 @@ function PlayerExtras({ selected, onPick }: BoardProps) {
             p.position === "QB" ? 20.5 : p.position === "TE" ? 10.5 : 15.5;
           const liveOptions: [string, number][] = live()?.quotes
             .filter((quote: any) => quote.kind === (kind === "Fantasy Points" ? "player_points" : "player_milestone")
-              && quote.metadata?.player_id === p.id)
+              && quote.metadata?.player_id === p.id && quote.active!==false && !quote.metadata?.close_reason
+              && (!quote.metadata?.cutoff || Date.parse(quote.metadata.cutoff)>Date.now()))
             .sort((a: any,b: any)=>kind==="Fantasy Points" ? a.side.localeCompare(b.side) : Number(a.line)-Number(b.line))
             .map((quote: any)=>[quote.kind==="player_points" ? `${quote.side==="over"?"Over":"Under"} ${quote.line}` : `${quote.line}+`, quote.odds]) ?? [];
           const options = live() ? liveOptions :
@@ -1066,6 +1069,7 @@ function PlayerExtras({ selected, onPick }: BoardProps) {
                   ["20+", 180],
                   ["25+", 300],
                 ];
+          if(live() && (!options.length || p.gameState==="post"))return null;
           if(review.enabled && favoritesOnly && !options.some(([label])=>favorites.ids.includes("prop-"+p.id+"-"+kind+"-"+label))) return null;
           return (
             <div className={"extra-player-row " + (kind === "Fantasy Points" ? "points-row" : "ladder-row")} key={p.id}>
@@ -1106,12 +1110,7 @@ function PlayerExtras({ selected, onPick }: BoardProps) {
           );
         })}
         {review.enabled && favoritesOnly && !eligible.some(p=>favorites.ids.some(id=>id.startsWith(`prop-${p.id}-${kind}-`))) && <Empty title={favorites.ids.length ? "No Favorites Match These Filters" : "No Favorite Props"}>{favorites.ids.length ? "Choose another market or clear the position and search filters." : "Star a specific Over, Under, or milestone to find it here."}</Empty>}
-        {!eligible.length && (
-          <Empty title="No Matching Players">
-            Change the team, position, or search filter.
-          </Empty>
-        )}
-      </section>
+      </section>}
     </>
   );
 }
@@ -1860,10 +1859,10 @@ function LiveFutures({ selected, onPick }: { selected: Pick[]; onPick: (pick: Pi
       <section className="panel future-market live-future-market" key={kind}>
         <header className="panel-heading live-future-heading">
           <h2>{title}</h2>
-          {sharedCutoff && <small>Cutoff {deadlineLabel(cutoff)}</small>}
+          {sharedCutoff && !timing && <small>Cutoff {deadlineLabel(cutoff)}</small>}
         </header>
         {timing && <p className="live-future-note">
-          {kind === "future_first_clinch" ? "Over/under on the first clinch week." : "Over/under on the first elimination week."}
+          {kind === "future_first_clinch" ? "Week of the first confirmed playoff clinch." : "Week of the first confirmed playoff elimination."}
         </p>}
         {outright && results.length > 0 && <p className="live-future-result"><Badge>Result</Badge> {results.join(" · ")}</p>}
         {entries.map(entry => {
@@ -1892,10 +1891,10 @@ function LiveFutures({ selected, onPick }: { selected: Pick[]; onPick: (pick: Pi
                     </small>
                   </span>
                 </>}
-                {!sharedCutoff && first && <small>Cutoff {deadlineLabel(first.metadata.cutoff)}</small>}
-                {timing&&status&&<p className="live-future-result">{status}</p>}
+                {!sharedCutoff && first && !timing && <small>Cutoff {deadlineLabel(first.metadata.cutoff)}</small>}
+                {timing&&<div className="timing-outcome"><Badge tone={result?"gold":undefined}>{result?"Confirmed":hasOdds?"Open":"Closed"}</Badge><strong>{result || (hasOdds?"Open Until Confirmed":status)}</strong>{result&&<small>Outcome Confirmed · Betting Closed</small>}</div>}
                 <div className={"future-options" + (!timing && !outright ? " future-options-paired" : "")}>
-                  {!timing&&!hasOdds?<span className="future-odds-status">Closed</span>:options.map(row => {
+                  {timing&&!hasOdds?null:!timing&&!hasOdds?<span className="future-odds-status">Closed</span>:options.map(row => {
                     const pick=asPick(row,title);
                     const available=Boolean(currentPick(pick));
                     if(!available)return <span key={row.id} className="future-odds-status"><small>{row.label}</small>Closed</span>;

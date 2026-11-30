@@ -3,7 +3,7 @@ const scripts=['scripts/release-source-scan.mjs','scripts/test-production-worker
  'visual/scripts/account-isolation-tests.mjs','visual/scripts/book-request-history-tests.mjs','visual/scripts/live-book-access-tests.mjs',
  'visual/scripts/intake-api-tests.mjs','visual/scripts/member-invitation-api-tests.mjs','visual/scripts/refresh-push-tests.mjs',
  'visual/scripts/live-policy-tests.mjs','visual/scripts/live-team-pricing-tests.mjs','visual/scripts/weekly-rollover-tests.mjs','visual/scripts/fantasy-rewards-tests.mjs',
- 'visual/scripts/weekly-reward-results-tests.mjs','visual/scripts/playoff-timing-tests.mjs','scripts/test-email-switcher.mjs',
+ 'visual/scripts/weekly-reward-results-tests.mjs','visual/scripts/playoff-timing-tests.mjs','visual/scripts/futures-timing-window-tests.mjs','scripts/test-email-switcher.mjs',
  'scripts/test-production-communications.mjs','scripts/test-email-template-review.mjs','scripts/test-betting-streaks.mjs','scripts/test-streak-policy.mjs','scripts/test-shared-refresh.mjs','scripts/test-cron-retention.mjs','scripts/test-current-ticket-names.mjs','scripts/test-legacy-bettor-display.mjs','visual/scripts/storage-run.mjs'];
 for(const script of scripts){
  await new Promise((resolve,reject)=>{

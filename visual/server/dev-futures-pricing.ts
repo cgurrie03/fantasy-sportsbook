@@ -85,14 +85,17 @@ export function buildFutures(input:Source) {
   return day?new Date(day+'T04:00:00Z').toISOString():null;
  };
  const nextWindow=evidence.scoredThroughWeek+1;
- const preGameClose=cutoff(nextWindow)??cutoff(playoffWeek);
+ // Timing outcomes are confirmed during the regular season (official bracket is
+ // the final fallback). Do not close them before the next week's games begin.
+ const timingClose=cutoff(playoffWeek);
  const regularClose=cutoff(playoffWeek-1);
  const championshipWeek=playoffWeek+Math.ceil(Math.log2(playoffTeams))*(input.playoffRoundWeeks??1)-1;
  const championshipClose=cutoff(championshipWeek);
  function add(kind:Kind,side:string,probability:number|null,deadline:string|null,team?:Team,line:number|null=null) {
   if(!deadline)return;
   const grade=gradeFuturesSelection({kind,side,rosterId:team?.roster_id,line:line??undefined},evidence);
-  const extreme=probability===0||probability===1;
+  const timing=kind==='future_first_clinch'||kind==='future_first_elimination';
+  const extreme=!timing&&(probability===0||probability===1);
   const unpriced=probability==null||!Number.isFinite(probability);
   if(!team&&!grade&&unpriced)return;
   const identity=kind==='future_champion'||kind==='future_first_pick'?kind:`${kind}${team?':'+team.id:''}`;
@@ -141,7 +144,7 @@ export function buildFutures(input:Source) {
    ['future_first_clinch',evidence.clinch,probabilities?.clinch],
    ['future_first_elimination',evidence.elimination,probabilities?.elimination],
   ] as const){
-   const deadline=preGameClose??regularClose;
+   const deadline=timingClose;
    if(event||(under!=null&&timingLine<playoffWeek)) {
     add(kind,'over',under==null?null:1-under,deadline,undefined,timingLine);
     add(kind,'under',under??null,deadline,undefined,timingLine);
