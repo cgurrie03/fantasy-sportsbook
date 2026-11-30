@@ -153,7 +153,7 @@ const fields: Record<
     },
     {
       key: "playoffGap",
-      label: "Wins From Final Playoff Place",
+      label: "Wins From Playoff Cutoff",
       min: 0,
       max: league.regularSeasonWeeks,
       step: 0.5,
@@ -177,7 +177,7 @@ const fields: Record<
     { key: "upsetTop", label: "Opponent In Top %", min: 1, max: 99, step: 1 },
     {
       key: "upsetGap",
-      label: "Pre-Scoring Projection Gap % At Most",
+      label: "Max Pre-game Gap (%)",
       min: 0,
       max: 100,
       step: 0.1,
@@ -186,7 +186,7 @@ const fields: Record<
   revenge: [
     {
       key: "revengeMargin",
-      label: "Previous Loss Margin At Most",
+      label: "Max Previous Loss Margin",
       min: 0,
       max: 200,
       step: 0.5,
@@ -473,16 +473,13 @@ export function FeaturedCommissioner({
               saveCutoffs();
             }}
           >
-            <p className="locked-rules">
-              <Icon name="shield" size={14} />
-              Automatic assignments lock when NFL scoring begins. Changes after kickoff apply to future weeks.
-            </p>
+            <div className="rule-timing-note"><span>Assignments Lock At Kickoff</span><InfoPopover title="Assignment Timing"><p>Automatic assignments lock when NFL scoring begins. Changes after kickoff apply to future weeks. Playoff features require verified qualification status.</p></InfoPopover></div>
             {featurePriority.map((kind, i) => {
               const c = featureCatalog[kind];
               return (
                 <section className="feature-rule-editor" key={kind}>
                     <div className="feature-enabled">
-                      <Toggle label="Automatic" checked={cutoffDraft.enabled[kind]} onChange={()=>
+                      <Toggle label="Auto" note={c.label} checked={cutoffDraft.enabled[kind]} onChange={()=>
                         setCutoffDraft(draft=>draft&&({...draft,enabled:{...draft.enabled,[kind]:!draft.enabled[kind]}}))}/>
                     </div>
                   <div className="feature-rule-description">
@@ -491,9 +488,8 @@ export function FeaturedCommissioner({
                       title={c.market + ". " + c.rule}
                     >
                       <span className="feature-priority-position">{i + 1}</span>
-                      <FeatureBadge kind={kind} /><InfoPopover title={c.label}><p>{c.rule}</p></InfoPopover>
+                      <FeatureBadge kind={kind} /><InfoPopover title={c.label}><p>{c.rule}</p><p>Applies To: {c.market}</p>{kind==="upset"&&<p>The maximum gap compares the teams’ pre-game projections as a percentage of the favorite’s projection.</p>}{kind==="championship"&&<ChampionshipContext/>}</InfoPopover>
                     </div>
-                    <small>{c.market}</small>
 
                   </div>
                   <div className="feature-cutoff-inputs">
@@ -526,9 +522,7 @@ export function FeaturedCommissioner({
                         />
                       </label>
                     ))}
-                    {kind === "championship" ? (
-                      <ChampionshipContext />
-                    ) : (
+                    {kind !== "championship" && (
                       !fields[kind].length && (
                         <span className="field-note">
                           {kind === "rivalry"
@@ -541,10 +535,6 @@ export function FeaturedCommissioner({
                 </section>
               );
             })}
-            <p className="field-note">
-              Automatic playoff stories wait for verified qualification status.
-              Future presets do not store odds or forecasts.
-            </p>
             <div className="form-actions">
               <button
                 type="button"

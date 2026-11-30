@@ -131,7 +131,7 @@ export function CommissionerMembers(){
           {row.hasAccount&&row.walletStatus!=="approved"&&<InfoPopover title="Wallet access"><p>The platform owner approves betting wallets separately from league access.</p></InfoPopover>}</div>
         {row.role!=="admin"&&row.hasAccount&&<div className="member-row-actions">
           {!row.coManager?.departed&&<button className="button secondary" onClick={()=>start(row,"replace")}>{changed?"Review Owner Change":"Replace"}</button>}
-          <button className="text-button" onClick={()=>start(row,"remove")}>Remove access</button>
+          <button className="text-button" onClick={()=>start(row,"remove")}>Remove Access</button>
         </div>}
       </div>;
     })}

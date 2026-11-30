@@ -274,7 +274,7 @@ function Match({
       </div>
       <div className="board-columns">
         <span>Matchup</span>
-        {live()&&!detail&&<span className="matchup-scoreboard-heading">Live scoring</span>}
+        {live()&&!detail&&<span className="matchup-scoreboard-heading"><span>Score</span><span>Projection</span></span>}
         <span>Spread</span>
         <span>Moneyline</span>
         <span>Total</span>
@@ -305,12 +305,12 @@ function Match({
                   t.id === m.away.id ? m.awayProjection : m.homeProjection,
                 ).toFixed(1)}
               </span>
-              {live()&&!detail&&<small className="matchup-pregame">Pre-game projection {pregameTeamProjection(t)}</small>}
+              {live()&&!detail&&<small className="matchup-pregame">Pre-game Projection {pregameTeamProjection(t)}</small>}
             </span>
           </button>
           {live()&&!detail&&<div className="matchup-scoreboard">
-            <div><small>Current score</small><b>{currentTeamScore(t)}</b></div>
-            <div><small>Current projection</small><b>{liveTeamProjection(t,t.id===m.away.id?m.awayProjection:m.homeProjection)}</b></div>
+            <div aria-label={`${t.name} current score`}><b>{currentTeamScore(t)}</b></div>
+            <div aria-label={`${t.name} current projection`}><b>{liveTeamProjection(t,t.id===m.away.id?m.awayProjection:m.homeProjection)}</b></div>
           </div>}
           {["spread", "moneyline", "match_total"].map((kind) => {
             const source = m.markets.find(
@@ -654,7 +654,7 @@ export function MarketBoard(props: BoardProps & { tickets?: Ticket[] }) {
               );
             }}
           >
-            {t}
+            {{"Player Head-To-Head":"Player H2H","Player Points & Milestones":"Points & Milestones","This Week's Specials":"Weekly Specials"}[t] ?? t}
           </button>
         ))}
       </div>

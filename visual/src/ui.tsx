@@ -371,7 +371,7 @@ export function InfoPopover({ title, children, label, triggerContent, triggerCla
   return <>
     <button ref={trigger} className={triggerClassName ?? (label?"button secondary compact-button":"icon-button futures-rule-info")} type="button" popoverTarget={id}
       aria-expanded={expanded} aria-controls={id} onPointerEnter={event => { if (hover && event.pointerType === "mouse") { cancelClose(); if (!panel.current?.matches(":popover-open")) panel.current?.showPopover(); } }} onPointerLeave={closeOnLeave}
-      aria-label={`About ${title}`}>{triggerContent ?? label ?? <Icon name="info" size={16} />}</button>
+      title={triggerContent ? undefined : `About ${title}`} aria-label={`About ${title}`}>{triggerContent ?? label ?? <Icon name="info" size={18} />}</button>
     <div ref={panel} id={id} popover="auto" className="futures-rule-help" role="region" aria-label={title}
       onToggle={event => setExpanded(event.newState === "open")} onPointerEnter={cancelClose} onPointerLeave={closeOnLeave}>
       <strong>{title}</strong>

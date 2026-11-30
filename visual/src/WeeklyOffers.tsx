@@ -23,8 +23,8 @@ export function WeeklyOfferCards({ offers, onOffer }: {
   return <div className="weekly-offer-summaries" aria-label="Weekly Offers">
     {[...offers].sort((a,b)=>Number(b.picks.length>1)-Number(a.picks.length>1)).map(offer=>
       <article className="weekly-offer-summary" key={offer.slot}>
-        <strong title={offer.title}>{offer.title}</strong>
-        <span>{offer.picks.length>1?`${offer.picks.length}-Leg Parlay · `:""}{offer.percent}% profit boost</span>
+        <div className="offer-summary-copy"><strong>{offer.title}</strong>
+        <span>{offer.picks.length>1?`${offer.picks.length}-Leg Parlay · `:""}{offer.percent}% Boost</span></div>
         <div className="offer-summary-footer">
           <span className="offer-summary-value">{offer.used?"Used":offer.base?price(american(1+(offer.base-1)*(1+offer.percent/100))):""}</span>
           <button className="button secondary compact-button" aria-label={`View Details: ${offer.title}`} onClick={()=>onOffer(offer.slot)}>View Details</button>

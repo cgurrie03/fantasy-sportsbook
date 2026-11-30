@@ -50,7 +50,14 @@ export function PickProgress({ pick: p }: { pick: Pick }) {
   if (!m) return null;
   const score = (roster: number) =>
     league.finalScores.find((s) => s.roster === roster)?.points || 0;
-  const forecast = p.family==="match_total"?m.awayProjection+m.homeProjection:p.teamId===m.home.id?m.homeProjection:m.awayProjection;
+  const sourceTeams = live()?.book.payload.teams;
+  const involved = p.family==="match_total" ? [m.away,m.home] : [p.teamId===m.home.id?m.home:m.away];
+  const states = involved.map(team=>sourceTeams?.find((row: {id:string})=>row.id===team.id));
+  const finished = !!live() && states.every(team=>team?.finished===true);
+  const forecast = involved.reduce((total,team)=>{
+    const state=sourceTeams?.find((row: {id:string})=>row.id===team.id);
+    return total+Number(state?.currentProjection ?? (team.id===m.home.id?m.homeProjection:m.awayProjection));
+  },0);
   const value =
     p.family === "match_total"
       ? score(m.away.roster_id) + score(m.home.roster_id)
@@ -59,16 +66,16 @@ export function PickProgress({ pick: p }: { pick: Pick }) {
     <div className="leg-progress">
       <div className="leg-score-values">
         <span>
-          Score <b>{value.toFixed(2)}</b>
+          {p.family==="match_total"?"Total":"Score"} <b>{value.toFixed(2)}</b>
         </span>
-        <span>
+        {!finished&&<span>
           Remaining <b>{live()?Math.max(0,forecast-value).toFixed(2):"0.0"}</b>
-        </span>
-        <span>
+        </span>}
+        {!finished&&<span>
           Forecast <b>{(live()?forecast:value).toFixed(2)}</b>
-        </span>
+        </span>}
       </div>
-      <small>{live()?"Current Sleeper Score":"Awaiting Final Confirmation · Archived Scores"}</small>
+      {!live()&&<small>Awaiting Final Confirmation · Archived Scores</small>}
     </div>
   );
 }

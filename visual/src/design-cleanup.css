@@ -1,0 +1,154 @@
+/* Shared density and hierarchy rules for the November visual audit. */
+.settings-actions,.reward-actions,.streak-save {display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+.form-panel h2 {margin:0 0 16px;}
+.form-panel :is(input,select,textarea),.button {min-width:0;}
+.button {line-height:1.35;overflow-wrap:anywhere;text-align:center;}
+.futures-rule-info.icon-button {width:36px;min-width:36px;height:36px;padding:8px;color:var(--text);}
+.futures-rule-info.icon-button svg {width:18px;height:18px;flex:none;}
+.futures-rule-info:focus-visible {outline:2px solid var(--focus);outline-offset:2px;}
+
+/* Award groups are sections, not cards nested inside a form card. */
+.fantasy-reward-settings fieldset {margin:0;padding:0;border:0;min-width:0;}
+.fantasy-reward-settings .reward-weekly-limit {margin:0 0 18px;gap:4px;}
+.fantasy-reward-settings .reward-weekly-limit .toggle-row {font-size:13px;}
+.fantasy-reward-settings .reward-groups {display:block;columns:2;column-gap:28px;}
+.fantasy-reward-settings .reward-group {break-inside:avoid;display:grid;gap:4px;padding:0;margin:0 0 24px;border:0;border-radius:0;background:transparent;overflow:visible;}
+.fantasy-reward-settings .reward-group h3 {display:flex;align-items:center;gap:4px;margin:0;padding:0;font:600 14px/1.4 "Public Sans",sans-serif;color:var(--text);background:none;}
+.fantasy-reward-settings :is(.reward-rule-row,.reward-rule-header) {display:grid;grid-template-columns:minmax(0,1fr) 56px 94px;gap:8px;align-items:center;padding:4px 0;border:0;font-size:12px;}
+.fantasy-reward-settings .reward-rule-header {font-size:11px;min-height:36px;}
+.fantasy-reward-settings .reward-rule-header > span:last-child {gap:0;}
+.fantasy-reward-settings .reward-rule-header > span:not(:last-child) {display:block;}
+.fantasy-reward-settings .reward-rule-row > .toggle-row {grid-column:auto;min-height:36px;font-size:12px;line-height:1.4;padding:0;}
+.fantasy-reward-settings .reward-rule-row .reward-boost-field {display:block;}
+.fantasy-reward-settings .reward-input-label {display:none;}
+.fantasy-reward-settings .reward-rule-row input[type=number] {height:36px;min-height:36px;padding:5px 7px;font-size:13px;}
+.fantasy-reward-settings .reward-recipient-cap {display:flex;align-items:center;gap:6px;}
+.fantasy-reward-settings .reward-recipient-cap > input {width:50px;flex:0 1 50px;}
+.fantasy-reward-settings .reward-recipient-cap > label {min-height:36px;font-size:12px;gap:4px;}
+.fantasy-reward-settings .reward-threshold {display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:12px;margin:6px 0 0;font-size:12px;}
+.fantasy-reward-settings .reward-threshold input {height:36px;min-height:36px;}
+
+/* Simple feed categories remain compact; extra controls follow their category. */
+.league-feed-settings .feed-setting-list {display:grid;grid-template-columns:1fr;gap:16px;margin:0;}
+.league-feed-settings .feed-setting {display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start;gap:12px 28px;padding:0;border:0;border-radius:0;min-width:0;}
+.league-feed-settings .feed-setting-heading {min-height:36px;gap:8px;}
+.league-feed-settings .feed-setting-heading .toggle-row {gap:6px;min-height:36px;}
+.league-feed-settings .feed-setting-heading .toggle-row strong {font-size:12px;}
+.league-feed-settings .feed-setting-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;min-width:0;}
+.league-feed-settings .feed-setting-options:empty {display:none;}
+.league-feed-settings .feed-setting-options .toggle-row {padding:0;margin:0;min-height:36px;font-size:12px;border:0;gap:8px;}
+.league-feed-settings .feed-setting-number {margin:0;min-height:36px;font-size:12px;grid-template-columns:minmax(0,1fr) 64px!important;}
+.league-feed-settings .feed-setting-number input {width:64px;height:36px;min-height:36px;font-size:13px;padding:5px 7px;}
+
+/* Small summary surfaces retain their content without reserved empty rows. */
+.weekly-offer-summaries {grid-auto-columns:max(270px,calc((100% - 20px)/3));margin-bottom:12px;padding-bottom:4px;}
+.weekly-offer-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;gap:12px;align-items:center;padding:10px 12px;}
+.offer-summary-copy {display:grid;gap:5px;min-width:0;}
+.offer-summary-copy strong {font-size:13px;line-height:1.35;overflow-wrap:anywhere;}
+.offer-summary-copy > span {font-size:12px;line-height:1.4;color:var(--muted);}
+.offer-summary-footer {display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.offer-summary-footer .button {font-size:12px;min-height:36px;padding:6px 9px;}
+.market-tabs {margin-top:4px;margin-bottom:12px;gap:22px;}
+.board-toolbar {margin-bottom:14px;}
+.bets-overview {padding:14px 18px;margin-bottom:16px;}
+.bets-overview-heading {margin-bottom:10px;min-height:0;}
+.bets-overview-heading p {font-size:12px;}
+.bets-overview-metrics {gap:12px 20px;}
+.bets-overview-metrics dd {font-size:22px;margin:3px 0;}
+.bets-overview-metrics small {font-size:12px;}
+.bets-overview-outcomes {border:0;padding:0;margin-top:10px;gap:8px 20px;font-size:12px;}
+.ticket-tools {gap:10px;margin-bottom:16px;}
+.leg-score-values {gap:6px 14px;flex-wrap:wrap;}
+
+/* One aligned scoring header instead of repeated captions for every team. */
+@media(min-width:901px) {
+ .matchup-live-preview .matchup-scoreboard-heading {display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;padding-inline:8px;}
+ .matchup-live-preview .matchup-scoreboard {border:0;}
+ .matchup-live-preview .matchup-scoreboard b {font-size:20px;}
+ .matchup-live-preview .matchup-scoreboard div+div b {font-size:16px;}
+ .matchup-live-preview .team-market-row {padding-block:10px;}
+}
+
+/* Rule groups use their badges and spacing as the visual boundary. */
+.rule-timing-note {display:flex;align-items:center;gap:4px;margin:0 0 10px;color:var(--muted);font-size:12px;}
+.feature-cutoff-modal .compact-cutoffs .feature-rule-editor {border:0;padding:7px 0;gap:12px;}
+.feature-cutoff-modal .feature-rule-title {gap:6px;}
+.feature-cutoff-modal .feature-cutoff-inputs label {font-size:12px;line-height:1.4;gap:5px;}
+.feature-cutoff-modal .feature-cutoff-inputs input {min-height:32px;font-size:13px;}
+.feature-cutoff-modal .feature-enabled .toggle-row {font-size:12px;}
+.feature-cutoff-modal .feature-enabled .toggle-row small {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+.feature-cutoff-modal .form-actions {margin-top:16px;padding-top:0;border:0;}
+.weekly-schedule .schedule-row {display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;padding:12px 0;border:0;align-items:start;}
+.weekly-schedule .schedule-row > span {min-width:0;font-size:13px;}
+.weekly-schedule .schedule-row strong {font-size:14px;}
+.weekly-schedule .schedule-row small {font-size:12px;line-height:1.5;}
+.streak-settings .streak-toggle {margin:0 0 16px;}
+.streak-settings .streak-toggle .toggle-row {min-width:0;min-height:36px;}
+.streak-settings .streak-milestones {display:grid;grid-template-columns:1fr;gap:8px;max-width:640px;}
+.streak-settings .streak-milestone {grid-template-columns:120px 120px auto;justify-content:start;padding:0;border:0;border-radius:0;gap:12px;}
+.streak-settings .streak-milestone :is(input,.button) {min-height:36px;}
+.streak-settings .streak-expiry {margin-block:16px;}
+.streak-settings [aria-label="Streak rule history"] {margin-top:24px;}
+
+@media(max-width:1100px) {
+ .fantasy-reward-settings .reward-groups {columns:1;}
+ .league-feed-settings .feed-setting {grid-template-columns:210px minmax(0,1fr);gap:12px 20px;}
+ .league-feed-settings .feed-setting-options {grid-template-columns:1fr;}
+}
+@media(max-width:760px) {
+ .fantasy-reward-settings,.league-feed-settings,.streak-settings {padding:16px;}
+ .fantasy-reward-settings .reward-weekly-limit {margin-bottom:12px;}
+ .fantasy-reward-settings .reward-groups {columns:1;}
+ .fantasy-reward-settings .reward-group {margin-bottom:20px;}
+ .fantasy-reward-settings .reward-rule-row > .toggle-row {font-size:12px;}
+ .fantasy-reward-settings .reward-rule-header {display:grid;}
+ .fantasy-reward-settings .reward-rule-header > span {display:block;}
+ .fantasy-reward-settings .reward-rule-header > span:last-child {display:inline-flex;}
+ .league-feed-settings .feed-setting {grid-template-columns:1fr;gap:4px;}
+ .league-feed-settings .feed-setting-list {gap:12px;}
+ .league-feed-settings .feed-setting-options {padding-inline-start:12px;gap:4px;}
+ .weekly-offer-summaries {grid-auto-columns:100%;}
+ .market-tabs {gap:18px;min-height:44px;}
+ .tabs button,.segmented button {font-size:12px;min-height:40px;}
+ .market-tabs button {font-size:12px;padding-bottom:10px;}
+ .board-toolbar {gap:8px;}
+ .bets-overview {padding:12px;margin-bottom:12px;}
+ .bets-overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;}
+ .bets-overview-metrics dd {font-size:20px;}
+ .bets-overview-metrics :is(dt,small) {font-size:12px;line-height:1.4;}
+ .bets-overview-outcomes {gap:6px 12px;}
+ .matchup-live-preview .team-cell {padding-block:4px;}
+ .matchup-live-preview .team-cell > span:last-child {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 10px;width:100%;}
+ .matchup-live-preview .team-cell strong {grid-column:1/-1;}
+ .matchup-live-preview .team-cell small {font-size:11px;grid-column:1/-1;}
+ .matchup-live-preview .team-current-score {grid-column:1;margin:0;}
+ .matchup-live-preview .team-projection {grid-column:2;grid-row:auto;font-size:12px;}
+ .matchup-live-preview .team-market-row {margin-bottom:8px;padding-block:5px;}
+ .matchup-live-preview .market-intro {margin-bottom:10px;}
+ .feature-cutoff-modal .compact-cutoffs .feature-rule-editor {grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:8px 0;}
+ .feature-cutoff-modal .feature-rule-description {grid-column:1;grid-row:1;}
+ .feature-cutoff-modal .feature-rule-title {display:grid;grid-template-columns:14px minmax(0,1fr) 36px;gap:4px;}
+ .feature-cutoff-modal .feature-rule-title .feature-badge {width:100%;min-width:0;max-width:100%;white-space:normal;flex-wrap:wrap;}
+ .feature-cutoff-modal .feature-rule-title .feature-badge strong {white-space:normal;}
+ .feature-cutoff-modal .feature-rule-title > .futures-rule-info {width:36px;min-width:36px;height:36px;min-height:36px;}
+ .feature-cutoff-modal .compact-cutoffs .feature-enabled {grid-column:2;grid-row:1;align-self:start;}
+ .feature-cutoff-modal .feature-enabled .toggle-row {flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:75px;}
+ .feature-cutoff-modal .feature-cutoff-inputs {grid-column:1/-1;grid-row:2;}
+ .weekly-schedule .schedule-row {grid-template-columns:1fr;gap:5px;padding:10px 0;}
+ .weekly-schedule .schedule-row > :is(span,div) {grid-column:auto;grid-row:auto;}
+ .streak-settings .streak-milestone {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;}
+ .mobile-bottom nav :is(a,button),.mobile-bottom nav :is(a,button) span {font-size:11px;}
+ .main-footer .text-button {font-size:12px;min-height:36px;}
+}
+@media(max-width:360px) {
+ .fantasy-reward-settings .reward-rule-header {display:none;}
+ .fantasy-reward-settings .reward-rule-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;padding-block:6px;}
+ .fantasy-reward-settings .reward-rule-row > .toggle-row {grid-column:1/-1;}
+ .fantasy-reward-settings .reward-rule-row .reward-boost-field {display:grid;gap:4px;}
+ .fantasy-reward-settings .reward-input-label {display:block;font-size:11px;line-height:1.4;}
+ .fantasy-reward-settings .reward-recipient-cap {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;}
+ .fantasy-reward-settings .reward-recipient-cap > .reward-input-label {grid-column:1/-1;}
+ .fantasy-reward-settings .reward-recipient-cap > input {width:100%;}
+ .streak-settings .streak-toggle {gap:2px;}
+ .streak-settings .streak-toggle .toggle-row {gap:7px;}
+}

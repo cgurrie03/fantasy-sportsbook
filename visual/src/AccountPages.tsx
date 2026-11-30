@@ -841,13 +841,9 @@ export function PlatformPage({
         <OwnerSupportInbox />
       ) : tab === "Overview" ? (
         <>
-          <div className="section-intro">
-            <h2>Connected Leagues</h2>
-            <p>League membership and betting activity</p>
-          </div>
           <section className="panel">
             <div className="panel-heading">
-              <h3>League Directory</h3>
+              <h2>Connected Leagues</h2>
               <Badge tone="green">{ownerLeagues.length || 1} {ownerLeagues.length > 1 ? "leagues" : "league"}</Badge>
             </div>
             <div className="member-row">
@@ -865,7 +861,7 @@ export function PlatformPage({
                 aria-expanded={review}
                 aria-controls="league-review"
               >
-                Review league <Icon name="arrow" size={15} />
+                Review League <Icon name="arrow" size={15} />
               </button>
             </div>
             {ownerLeagues.filter(item => item.id !== live()?.leagueId).map(item => (
@@ -958,41 +954,39 @@ export function PlatformPage({
           </div>
         </section>
       ) : tab === "Betting Streaks" ? <BettingStreakSettings /> : tab === "Operations" ? (
-        <section className="panel">
+        <section className="panel weekly-schedule">
           <div className="panel-heading">
-            <h3>Weekly Schedule</h3>
-            <Badge>Eastern time</Badge>
+            <h2>Weekly Schedule</h2>
+            <Badge>Eastern Time</Badge>
           </div>
           {[
             [
               "Tuesday · 5:00 AM",
-              "Advance to the next week",
-              "Publish the new board when its schedule, projections and team data are ready. No scheduled downtime.",
+              "Advance To Next Week",
+              "Opens when next week’s schedule, projections and teams are ready.",
             ],
             [
               "Tuesday · 7:00 AM",
-              "Settle, then replenish",
+              "Settle And Replenish",
               "Unclear results move to owner review.",
             ],
             [
               "Tuesday · 8:00 AM",
-              "Weekly recap",
+              "Weekly Recap",
               "Send relevant updates to opted-in participants.",
             ],
             [
               "Throughout the week",
-              "Refresh available markets",
+              "Refresh Markets",
               "Reprice roster and injury changes. Placed bets retain their accepted odds.",
             ],
           ].map(([time, title, note]) => (
             <div className="schedule-row" key={title}>
-              <Icon name="clock" />
               <span>{time}</span>
               <div>
                 <strong>{title}</strong>
                 <small>{note}</small>
               </div>
-              <Badge>Eastern Time</Badge>
             </div>
           ))}
         </section>

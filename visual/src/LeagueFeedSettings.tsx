@@ -30,8 +30,7 @@ export function LeagueFeedSettings() {
     setMessage("League feed settings saved.");
   }
   return <section className="panel form-panel league-feed-settings">
-    <h3>League Feed</h3>
-    <p className="field-note">Choose which stories appear on the Weekly Slate for your league.</p>
+    <h2>League Feed</h2>
     {choices && <>
       <div className="feed-setting-list">{categories.map(category=><section className="feed-setting" key={category}>
         <div className="feed-setting-heading">
@@ -39,7 +38,7 @@ export function LeagueFeedSettings() {
           <Toggle label="Show" note={category} disabled={busy} checked={choices[category]!==false}
             onChange={()=>setChoices({...choices,[category]:choices[category]===false})}/>
         </div>
-        {choices[category]!==false && feedOptions.filter(option=>option.category===category).map(option=>
+        {choices[category]!==false && <div className="feed-setting-options">{feedOptions.filter(option=>option.category===category).map(option=>
           "min" in option ? <label className="feed-setting-number" key={option.key}>{option.label}
             <input type="number" min={option.min} max={option.max} step={1} disabled={busy}
               value={Number(choices[option.key] ?? option.defaultValue)}
@@ -47,9 +46,9 @@ export function LeagueFeedSettings() {
           </label> : <Toggle key={option.key} label={option.label} disabled={busy}
             checked={Boolean(choices[option.key] ?? option.defaultValue)}
             onChange={()=>setChoices({...choices,[option.key]:!(choices[option.key] ?? option.defaultValue)})}/>
-        )}
+        )}</div>}
       </section>)}</div>
-      <button className="button primary" disabled={busy} onClick={()=>void save()}>Save Feed Settings</button>
+      <div className="settings-actions"><button className="button primary" disabled={busy} onClick={()=>void save()}>{busy?"Saving…":"Save Changes"}</button></div>
     </>}
     {message && <p role="status">{message}</p>}
   </section>;

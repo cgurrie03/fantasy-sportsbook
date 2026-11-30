@@ -2,27 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { fantasyRewards } from "../server/fantasy-rewards";
 import type { RewardKind, RewardRules } from "../server/fantasy-rewards";
 import { auth, live } from "./live";
-import { Modal, Icon, Toggle } from "./ui";
+import { Modal, InfoPopover, Toggle } from "./ui";
 
 const entries = Object.entries(fantasyRewards) as [RewardKind, (typeof fantasyRewards)[RewardKind]][];
 const defaultCap = (key: RewardKind) => key === "highLoss" ? 3 : /^(win|loss)|^playoffClinch$/.test(key) ? 2 : 1;
-function RewardHelp({id,children}: {id:string;children:string}) {
-  const trigger=useRef<HTMLButtonElement>(null);
-  const popup=useRef<HTMLSpanElement>(null);
-  function place(){
-    const anchor=trigger.current?.getBoundingClientRect(), panel=popup.current;
-    if(!anchor||!panel?.matches(":popover-open"))return;
-    panel.style.left=`${Math.max(12,Math.min(anchor.left,innerWidth-panel.offsetWidth-12))}px`;
-    panel.style.top=`${anchor.bottom+panel.offsetHeight+12<innerHeight ? anchor.bottom+6 : Math.max(12,anchor.top-panel.offsetHeight-6)}px`;
-  }
-  useEffect(()=>{
-    window.addEventListener("resize",place);
-    window.addEventListener("scroll",place,true);
-    return ()=>{window.removeEventListener("resize",place);window.removeEventListener("scroll",place,true);};
-  },[]);
-  return <span className="reward-help"><button ref={trigger} type="button" className="icon-button"
-    aria-label="More information" popoverTarget={id}><Icon name="info" size={14}/></button>
-    <span ref={popup} onToggle={place} popover="auto" id={id}>{children}</span></span>;
+function RewardHelp({title,children}: {title:string;children:string}) {
+  return <InfoPopover title={title}><p>{children}</p></InfoPopover>;
 }
 const groupHelp: Record<string,string> = {
   Scoring:"Scoring awards use final Sleeper results. Beat the Projection requires the largest gain above the opening projection. High Score in a Loss requires a top-three score and a loss.",
@@ -34,7 +19,7 @@ const groupHelp: Record<string,string> = {
 const thresholds = [
   ["closeMargin", "Maximum Close Win Margin", 10],
   ["upsetSpread", "Minimum Underdog Spread", 20],
-  ["projectionMargin", "Minimum Points Above Projection", 20],
+  ["projectionMargin", "Points Above Projection", 20],
 ] as const;
 
 export function FantasyRewardsSettings() {
@@ -111,14 +96,14 @@ export function FantasyRewardsSettings() {
       
       <form onSubmit={(event) => { event.preventDefault(); setConfirming(true); }}>
         <fieldset disabled={revision == null || busy}>
-          <div className="reward-weekly-limit"><Toggle label="One Earned Boost Per Week"
+          <div className="reward-weekly-limit"><Toggle label="One Boost Per Week"
             checked={!!draft.weeklyLimit} onChange={()=>setDraft({...draft,weeklyLimit:!draft.weeklyLimit})}/>
-          <RewardHelp id="reward-weekly-help">When enabled, each user keeps their highest qualifying boost for the week.</RewardHelp></div>
+          <RewardHelp title="One Fantasy Reward Per Week">When enabled, each user keeps their highest qualifying fantasy reward boost for the week. This does not limit offers or featured matchup boosts.</RewardHelp></div>
           <div className="reward-groups">
             {rewardGroups.map(([group, kinds]) => (
               <section className="reward-group" key={group}>
-                <h3>{group} <RewardHelp id={`reward-group-${kinds[0]}`}>{groupHelp[group]}</RewardHelp></h3>
-                <div className="reward-rule-header"><span>Award</span><span>Boost %</span><span>Max Users / Week <RewardHelp id={`reward-cap-${kinds[0]}`}>Co-managers qualify together, even when their team takes the award above the limit. Allow all removes the limit for that award.</RewardHelp></span></div>
+                <h3>{group} <RewardHelp title={`${group} Awards`}>{groupHelp[group]}</RewardHelp></h3>
+                <div className="reward-rule-header"><span>Award</span><span>Boost %</span><span>Users / Week <RewardHelp title={`${group} Recipient Limits`}>This is the maximum number of users per week. Co-managers qualify together, even when their team takes the award above the limit. All removes the limit for that award.</RewardHelp></span></div>
                 {kinds.map(key => {
                   const reward=fantasyRewards[key];
                   const percent=draft.boost?.[key] ?? reward.percent;
@@ -131,12 +116,12 @@ export function FantasyRewardsSettings() {
                     <input aria-label={reward.label+" profit boost percent"} type="number" min={1} max={100} step={0.01}
                       required value={percent || reward.percent} onChange={event=>setDraft({...draft,boost:{...draft.boost,[key]:event.target.valueAsNumber}})} /></label>
                     <div className="reward-recipient-cap">
-                      <span className="reward-input-label" aria-hidden="true">Max Users / Week</span>
+                      <span className="reward-input-label" aria-hidden="true">Users / Week</span>
                       <input aria-label={reward.label+" maximum weekly users"} type="number" min={1} max={128} step={1}
                         required disabled={cap===0} value={cap===0?"":cap} placeholder={cap===0?"All":undefined}
                         onChange={event=>setDraft({...draft,maxRecipients:{...draft.maxRecipients,[key]:event.target.valueAsNumber}})} />
                       <label><input type="checkbox" aria-label={reward.label+" allow all qualifying recipients"} checked={cap===0}
-                        onChange={event=>{if(event.target.checked)limitedCaps.current[key]=cap;setDraft({...draft,maxRecipients:{...draft.maxRecipients,[key]:event.target.checked?0:limitedCaps.current[key]??defaultCap(key)}});}}/>Allow All</label>
+                        onChange={event=>{if(event.target.checked)limitedCaps.current[key]=cap;setDraft({...draft,maxRecipients:{...draft.maxRecipients,[key]:event.target.checked?0:limitedCaps.current[key]??defaultCap(key)}});}}/>All</label>
                     </div>
                   </div>;
                 })}

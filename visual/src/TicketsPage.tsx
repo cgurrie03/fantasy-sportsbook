@@ -117,7 +117,7 @@ export function TicketsPage({
     <>
       <PageHeading title={all ? "All Bets" : "My Bets"} />
       <section className="bets-overview" aria-label={all?'League Betting Summary':'Your Betting Summary'} aria-busy={loading}>
-        <div className="bets-overview-heading"><p>Totals For Selected Filters</p><Badge>{live()?(isDevelopment?'Dev Credits':'Virtual Credits'):'Example Data'}</Badge></div>
+        <div className="bets-overview-heading"><p>Selected Bets</p>{(!live()||isDevelopment)&&<Badge>{live()?'Dev Credits':'Example Data'}</Badge>}</div>
         <dl className="bets-overview-metrics">
           <div><dt>Bets Placed</dt><dd>{countValue(summary.count)}</dd><small>{amountValue(Number(summary.totalStaked))} in total stakes</small></div>
           <div><dt>Open Bets</dt><dd>{countValue(summary.openCount)}</dd><small>{amountValue(Number(summary.openStake))} in open stakes</small></div>
@@ -367,9 +367,7 @@ export function TicketsPage({
         {!!page.next&&<button className="button secondary" disabled={loading||!controller} onClick={()=>controller&&void load(page.next,controller.signal)}>Load More Tickets</button>}
         <button className="text-button" disabled={loading} onClick={()=>setRefresh(v=>v+1)}>Refresh Tickets</button>
       </div>}
-      <p className="footnote">
-        {live()?"Filters and search cover the full ticket history. Older tickets load in pages. Boff uses virtual credits.":"Ticket examples use your league’s real teams. No actual wagers or balances."}
-      </p>
+      {!live()&&<p className="footnote">Example tickets · Virtual credits</p>}
     </>
   );
 }
