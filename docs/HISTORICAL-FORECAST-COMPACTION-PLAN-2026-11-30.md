@@ -14,6 +14,6 @@ The next historical conversion must:
 6. Perform bounded resumable conversion outside games, with lock and statement timeouts and explicit progress. Stop on any reference or invariant mismatch.
 7. Measure live payload and allocated storage separately. Ordinary vacuum may reuse space without shrinking the disk file. Do not run VACUUM FULL or an equivalent blocking rewrite as part of routine cleanup.
 
-Completed efficiency work in this release: publication computes team completion once per team; maintenance caches invariant FK metadata once per call; Boff cron diagnostic retention runs in bounded batches of 2,000, keeping routine success history for 7 days and failures for 30 days. Financial records are outside this retention scope. Browser price GETs coalesce across tabs; personalized account refreshes and mutations bypass the shared cache.
+Completed efficiency work in this release: publication computes team completion once per team; maintenance caches invariant FK metadata once per call; Boff cron diagnostic retention runs in bounded batches of 500, keeping routine success history for 7 days and failures for 30 days. Financial records are outside this retention scope. Browser price GETs coalesce across tabs; personalized account refreshes and mutations bypass the shared cache.
 
 Remaining acceptance: a real game-window IO/latency sample, and physical-device rendering/push delivery. Historical allocated storage does not establish current Disk IO budget or a current exhaustion incident.
