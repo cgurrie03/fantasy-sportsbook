@@ -156,6 +156,8 @@ export function OddsButton({
   const quote=live()?currentPick(pick):pick;
   if(live()&&!quote)disabled=true;
   if(quote)pick=quote;
+  const unavailable=!!live()&&!quote;
+  const closedReason=unavailable?live().quotes.find((row:{id:string;metadata?:{close_reason?:string}})=>row.id===pick.id)?.metadata?.close_reason:undefined;
   const review = useInteractionPreview();
   if(live()&&quote)selected=review.selected.some(s=>s.id===quote.id);
   const conflict = review.enabled && review.conflicts && !disabled ? selectionConflict(pick, review.selected) : "";
@@ -163,7 +165,7 @@ export function OddsButton({
     <button
       className={
         "odds-button " + (conflict ? "conflicting-price " : "") +
-        (pick.originalOdds != null
+        (pick.originalOdds != null && !unavailable
           ? "boosted-odds " +
             (boostTone ? "boosted-tone-" + boostTone + " " : "")
           : "") +
@@ -180,14 +182,14 @@ export function OddsButton({
       }
       onClick={() => conflict ? review.explain(conflict) : onPick(pick)}
       aria-disabled={!!conflict || disabled}
-      title={conflict || (live()&&!quote?"Not Available On This Dev Board":undefined)}
+      title={conflict || (unavailable?(closedReason||'Line Closed Or Unavailable'):undefined)}
       aria-pressed={selected}
       aria-label={
         pick.detail +
         " · " +
         pick.label +
         ", " +
-        price(pick.odds) +
+        (unavailable?(closedReason||'Line Closed Or Unavailable'):price(pick.odds)) +
         (pick.originalOdds != null
           ? ", Boosted From " + price(pick.originalOdds)
           : "")
@@ -196,10 +198,10 @@ export function OddsButton({
     >
       <span>{top || "Win"}</span>
       <span className="price-pair">
-        {pick.originalOdds != null && (
+        {pick.originalOdds != null && !unavailable && (
           <del className="original-price">{price(pick.originalOdds)}</del>
         )}
-        <strong>{price(pick.odds)}</strong>
+        <strong>{unavailable?(closedReason?'Closed':'Unavailable'):price(pick.odds)}</strong>
       </span>
       {selected && <Icon name="check" size={14} />}
     </button>
