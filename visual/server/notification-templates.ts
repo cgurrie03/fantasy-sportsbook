@@ -165,7 +165,7 @@ function renderPrototype(content:PrototypeContent){
    <!--[if mso]></td></tr></table><![endif]-->
   </td></tr></table>
  </body></html>`;
- const text=[content.heading,content.context,content.message,...content.rows.map(([k,v])=>k+": "+v),content.action+": "+content.href,
+ const text=[content.heading,content.context,content.message,...content.rows.map(([k,v])=>k+": "+v),content.hideAction?null:content.action+": "+content.href,
   content.sectionText,board?.text,content.footerHeading,content.footerText,content.footerLink+": "+content.footerHref].filter(Boolean).join("\n\n");
  return {subject:content.subject,html:emailTheme(html),text};
 }
@@ -389,7 +389,7 @@ function editionSections(kind:NotificationEvent,board:EmailBoard){
  const edition=board.edition??{},quotes=(edition.quotes??[]).filter(q=>["moneyline","spread","match_total"].includes(q.kind)&&!q.alternate);
  const own=board.matchups?.find(pair=>pair.some(t=>t.id===board.team?.id));
  const featured=board.matchups?.filter(pair=>quotes.some(q=>q.matchup===String(pair[0].matchupId)&&q.featured));
- if(kind==="settled")return (edition.tickets??[]).map(t=>renderEmailTicket(t,board,false)).join("");
+ if(kind==="settled")return (edition.tickets??[]).map(t=>renderEmailTicket(t,board)).join("");
  if(kind==="credit")return facts({
   ...(edition.claim!=null?{"Available Claim":credits(edition.claim)}:{}),
   ...(edition.balance!=null?{"Current Balance":credits(edition.balance)}:{}),
@@ -498,7 +498,7 @@ export function renderNotificationEmail(kind:NotificationEvent,withDetails:boole
   action:event.action,href,rows:board?.edition?[]:rows,
   sections:withDetails&&board?editionSections(kind,board):"",
   sectionText:withDetails&&board?.edition?[
-   ...(board.edition.tickets??[]).map(t=>`Ticket ${t.id.slice(0,8)} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}`),
+   ...(board.edition.tickets??[]).map(t=>`Ticket ${t.id.slice(0,8)} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}\nView Your Bet: ${new URL(board.path+'/my-bets?ticket='+encodeURIComponent(t.id),board.origin).href}`),
    ...(board.edition.offers??[]).map(o=>o.title+" · "+o.percent+"% Profit Boost\n"+(o.picks??[]).map(p=>p.label+" · "+formatOdds(p.odds)).join("\n")+"\n"+new URL(board.path+"/matchups?offer="+encodeURIComponent(o.slot),board.origin).href),
    ...(board.edition.rewards??[]).map(r=>r.label+" · "+r.percent+"% Profit Boost"),
    ...(kind==="opening"||kind==="monday_watch"?(board.matchups??[]).filter(pair=>pair.some(t=>t.id===board.team?.id)||(board.edition?.quotes??[]).some(q=>q.featured&&q.matchup===String(pair[0].matchupId))).map(pair=>pair.map(t=>t.name+(kind==="opening"?" · Projected "+Number(t.pregameProjection??t.projection??0).toFixed(1):" · Score "+Number(t.observed??0).toFixed(1))).join(" vs. ")+"\n"+(board.edition?.quotes??[]).filter(q=>q.matchup===String(pair[0].matchupId)).map(q=>(q.label??q.kind)+" · "+quotedOdds(q)).join("\n")):[]),
@@ -516,6 +516,7 @@ export function renderNotificationEmail(kind:NotificationEvent,withDetails:boole
   footerHeading:"About This Email",
   footerText:`You received this because ${event.label} emails are enabled for this league. Boff uses virtual credits.`,
   footerLink:"Manage Email Preferences",footerHref:preferences,
+  hideAction:kind==='settled'&&!!board?.edition?.tickets?.length,
  });
 }
 
