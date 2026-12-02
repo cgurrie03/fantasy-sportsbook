@@ -36,7 +36,6 @@ function ampBody(html:string){
 export function renderLeagueSwitcherEmail(rows:LeagueEmail[],kind:SwitchableEmailKind,origin:string,primaryId:string){
  const ordered=[...rows].sort((a,b)=>Number(b.id===primaryId)-Number(a.id===primaryId));
  if(!ordered.length||ordered[0].id!==primaryId)throw Error("No authorized primary league report");
- const primary=ordered[0],fallback=renderLeagueReport(primary,kind,origin);
  // Keep the AMP part under its 200 KB limit. Every league remains available in the web reader.
  let bytes=0;
  const reports=ordered.slice(0,12).map(row=>{
