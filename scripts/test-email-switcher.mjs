@@ -15,7 +15,7 @@ for(const kind of switchableEmailKinds)for(const details of [false,true]){
  const message=renderLeagueSwitcherEmail(rows,kind,origin,first.id);
  const result=ampValidator.validateString(message.amp,'AMP4EMAIL');
  assert.equal(result.status,'PASS',JSON.stringify(result.errors));
- assert.ok(!message.html.includes('Harbor League'),'HTML fallback contains only one league');
+ assert.ok(message.html.includes('Harbor League'),'HTML contains every authorized league report');
  assert.ok(message.html.includes('/communications?kind='+kind));
  assert.equal((message.amp.match(/<section/g)||[]).length,2);
  assert.ok(message.amp.includes("focus.league != '1'"));

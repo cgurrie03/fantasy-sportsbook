@@ -21,8 +21,8 @@ export interface LegInput {
 }
 export interface FinalResults {
   final: boolean;
-  teams: Record<string, { name: string; points: number }>;
-  players: Record<string, { played: boolean; points: number }>;
+  teams: Record<string, { name: string; points: number; final?: boolean }>;
+  players: Record<string, { played: boolean; points: number; final?: boolean }>;
 }
 export interface LegResult {
   id: string;
@@ -37,7 +37,6 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
     actual_value: null,
     evidence,
   });
-  if (!results.final) return pending("Waiting for confirmed weekly results.");
   const c = leg.settlement_context;
   if (!c)
     return pending(
@@ -46,6 +45,18 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
   const team = c.team_id ? results.teams[c.team_id] : null;
   const home = c.home_team_id ? results.teams[c.home_team_id] : null;
   const away = c.away_team_id ? results.teams[c.away_team_id] : null;
+  // A completed Sunday player or matchup must not wait for Monday's unrelated games.
+  // Explicit entity flags take precedence over the legacy whole-week final flag.
+  const playerFinal=(id:string)=>!!results.players[id]&&(results.players[id].final??results.final);
+  const teamFinal=(id:string|null)=>!!id&&!!results.teams[id]&&(results.teams[id].final??results.final);
+  const ids=c.kind==='position_group'?[...(c.metadata?.home_player_ids??[]),...(c.metadata?.away_player_ids??[])]:
+    c.kind==='player_h2h'?[c.metadata?.player_id??'',c.metadata?.opponent_player_id??'']:
+    c.kind.startsWith('player_')?[c.metadata?.player_id??'']:null;
+  const ready=ids?ids.length>0&&ids.every(playerFinal):c.kind.startsWith('weekly_')?
+    Object.keys(results.teams).length>0&&Object.keys(results.teams).every(teamFinal):
+    ['team_total','team_milestone'].includes(c.kind)?teamFinal(c.team_id):
+    ['moneyline','spread','match_total','winning_margin'].includes(c.kind)?teamFinal(c.home_team_id)&&teamFinal(c.away_team_id):results.final;
+  if(!ready)return pending("Waiting for the required games and scoring results to be confirmed.");
   const line = leg.accepted_line == null ? null : Number(leg.accepted_line);
   let actual: number;
   let difference: number;

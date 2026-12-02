@@ -1,6 +1,6 @@
 import {deliverPush,ensurePushKeys,type PushDevice} from "./notification-push.ts";
 import {createEmailBoard,renderNotificationEmail,renderAccountEmail,notificationKinds,type NotificationEvent} from "./notification-templates.ts";
-import {isSwitchableEmail,renderLeagueSwitcherEmail} from "./email-switcher.ts";
+import {isSwitchableEmail,renderLeagueSwitcherEmail,renderCombinedReports} from "./email-switcher.ts";
 import {settleDevWeeks} from "./dev-results.ts";
 import {buildDevBook} from "./dev-pricing.ts";
 import {bracketLabel,findBracketGame} from "./postseason.ts";
@@ -28,6 +28,15 @@ function sharedSources(read=fetchSource){
   requests.set(path,request);
   return request;
  };
+}
+async function captureSettlementBatches(){
+ const batches=await db('rpc/dev_settlement_email_batches','POST',{});
+ for(const batch of batches){
+  try{
+   const message=renderCombinedReports(batch.reports,'settled',runtime.origin);
+   await db('rpc/dev_capture_settlement_batch','POST',{p_batch:batch.id,p_subject:message.subject,p_html:message.html,p_text:message.text,p_leagues:[...new Set(batch.reports.map((report:any)=>report.id))]});
+  }catch{console.error('settlement_email_batch_retry');}
+ }
 }
 const iso=(ms:number)=>new Date(ms).toISOString();
 function nextRefresh(now:number,minutes:number){const step=minutes*60000;return iso((Math.floor(now/step)+1)*step)}
@@ -110,6 +119,7 @@ Deno.serve(async(req:Request)=>{
   const input=await req.json().catch(()=>({}));
   productionPolicy=productionRunPolicy(marker,await db('rpc/production_refresh_runtime','POST',{}),input.action??'scheduled',hash);
  }
+ if(!productionPolicy?.warmup)try{await captureSettlementBatches();}catch{console.error('settlement_email_batch_retry');}
  const now=Date.now();const [nfl]=await db(`dev_live_cache?key=eq.nfl&next_refresh_at=lte.${encodeURIComponent(iso(now))}&lease_until=lte.${encodeURIComponent(iso(now))}`,'PATCH',{lease_until:iso(now+180000)});
  if(!nfl)return Response.json({status:'not_due'});claimed=true;
  const providerState=await source(API+'state/nfl');
@@ -300,8 +310,8 @@ Deno.serve(async(req:Request)=>{
     const reports=await db("rpc/dev_email_switcher","POST",{p_user:event.userId,p_kind:event.kind,p_week:Number(event.details?.Week??state.week),p_primary:leagueId});
     if(reports.length)message=renderLeagueSwitcherEmail(reports,event.kind,origin,leagueId);
    }
-   if(event.email)await db("rpc/dev_capture_notification","POST",{p_league:leagueId,p_user:event.userId,p_key:event.key,
-    p_kind:event.kind,p_subject:message.subject,p_html:message.html,p_text:message.text});
+   if(event.email)await db(message.leagues?'rpc/dev_capture_combined_report':"rpc/dev_capture_notification","POST",{p_league:leagueId,p_user:event.userId,p_key:event.key,
+    p_kind:event.kind,p_subject:message.subject,p_html:message.html,p_text:message.text,...message.leagues?{p_leagues:message.leagues.map((league:any)=>league.id)}:{}});
    const deliveries=await Promise.allSettled((keys?event.devices??[]:[]).map((device:PushDevice)=>deliverPush(db,leagueId,event.key,device,keys!,message.subject,origin)));
    if(deliveries.some(delivery=>delivery.status==="rejected"))console.error("dev_notification_push_retry");
   }

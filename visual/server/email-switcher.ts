@@ -1,4 +1,4 @@
-import {createEmailBoard,renderNotificationEmail,type EmailBoard,type EmailEdition} from "./notification-templates.ts";
+import {createEmailBoard,renderNotificationEmail,type EmailBoard,type EmailEdition,type NotificationEvent} from "./notification-templates.ts";
 import {emailTheme} from './email-theme.ts';
 
 export const switchableEmailKinds=["opening","recap","monday_watch","credit"] as const;
@@ -58,5 +58,30 @@ export function renderLeagueSwitcherEmail(rows:LeagueEmail[],kind:SwitchableEmai
   return `<section${index?" hidden":""} [hidden]="focus.league != '${index}'">${ampBody(message.html.replace(/<!--league-focus-->[\s\S]*?<!--\/league-focus-->/,selector))}</section>`;
  }).join("");
  const amp=`<!doctype html><html amp4email data-css-strict lang="en"><head><meta charset="utf-8"><script async src="https://cdn.ampproject.org/v0.js"></script><script async custom-element="amp-bind" src="https://cdn.ampproject.org/v0/amp-bind-0.1.js"></script><script async custom-element="amp-selector" src="https://cdn.ampproject.org/v0/amp-selector-0.1.js"></script><style amp4email-boilerplate>body{visibility:hidden}</style><style amp-custom>body{margin:0;background:#102b24;color:#f1f4ee;font-family:Public Sans,Arial,sans-serif}button{cursor:pointer}amp-selector [option]{cursor:pointer}amp-selector [option]:focus{outline:2px solid #dfbd73}amp-selector [selected]{color:#dfbd73}section[hidden],[hidden]{display:none}</style></head><body><amp-state id="focus"><script type="application/json">${state}</script></amp-state>${panels}</body></html>`;
- return {...fallback,text:fallback.text+"\n\nSwitch Leagues: "+emailReaderUrl(origin,kind,primary.id,primary.week),amp,leagues:reports.map(({row})=>({id:row.id,details:row.details}))};
+ const combined=renderCombinedReports(ordered,kind,origin);
+ return {...combined,amp,leagues:ordered.map(row=>({id:row.id,details:true}))};
+}
+
+/** Plain HTML includes every league; changing leagues never depends on AMP activation. */
+export function renderCombinedReports(rows:LeagueEmail[],kind:NotificationEvent,origin:string){
+ if(!rows.length)throw Error('No authorized league reports');
+ const grouped=new Map<string,LeagueEmail>();
+ for(const row of rows){const prior=grouped.get(row.id);grouped.set(row.id,prior?{...prior,edition:{...prior.edition,tickets:[...prior.edition?.tickets??[],...row.edition?.tickets??[]]}}:row);}
+ const messages=[...grouped.values()].map(row=>{
+  const render=(selected:LeagueEmail)=>{const board=leagueEmailBoard(selected,origin);board.switcherUrl=emailReaderUrl(origin,kind,selected.id,selected.week);return renderNotificationEmail(kind,true,{Week:selected.week},origin,selected.path,selected.name,board);};
+  let selected=row,message=render(selected);
+  const budget=Math.floor(88000/grouped.size),total=row.edition?.tickets?.length??0;
+  while(new TextEncoder().encode(message.html).length>budget&&(selected.edition?.tickets?.length??0)>1){
+   selected={...selected,edition:{...selected.edition,tickets:selected.edition!.tickets!.slice(0,-1)}};message=render(selected);
+  }
+  const omitted=total-(selected.edition?.tickets?.length??0);
+  if(omitted){const note=`<p style="padding:16px;text-align:center;font:14px/1.5 Public Sans,Arial,sans-serif">${omitted} additional ticket${omitted===1?'':'s'} settled. <a href="${escape(new URL(row.path+'/my-bets',origin).href)}">View All Ticket Results</a></p>`;message={...message,html:message.html.replace('</body>',note+'</body>'),text:message.text+`\n${omitted} additional tickets: `+new URL(row.path+'/my-bets',origin).href};}
+  return message;
+ });
+ const title=kind==='recap'?'Boff Weekly Recap':kind==='opening'?'Boff Weekly Markets':kind==='monday_watch'?'Boff Monday Night Ticket Watch':kind==='settled'?'Boff Ticket Results':messages[0].subject;
+ const subject=['recap','opening','monday_watch'].includes(kind)?title+' · Week '+rows[0].week:title;
+ const bodies=messages.map(message=>message.html.match(/<body[^>]*>([\s\S]*)<\/body>/i)![1]);
+ const html=messages[0].html.replace(/<title>[\s\S]*?<\/title>/,'<title>'+escape(subject)+'</title>').replace(/(<body[^>]*>)[\s\S]*?(<\/body>)/i,(_all,start,end)=>start+bodies.join('')+end);
+ if(new TextEncoder().encode(html).length>96000)throw Error('Combined email exceeds safe size; split report required');
+ return {subject,html,text:messages.map(message=>message.text).join('\n\n────────────────\n\n')};
 }

@@ -67,7 +67,7 @@ export function CommunicationsSettings(){
    const previous=deviceChoices();
    const next:Choices={...stored};
    for(const [event] of browserEvents){
-    next[event]={...stored[event],email:stored[event]?.email??true,push:stored[event]?.push??previous[event]??true};
+    next[event]={...stored[event],email:stored[event]?.email??event!=="settled",push:stored[event]?.push??previous[event]??true};
    }
    setChoices(next);setRoutine(scheduled);setReady(true);
   });
@@ -136,7 +136,7 @@ export function CommunicationsSettings(){
     const label=notificationEvents[event].label;
     if(!hasEmail&&!hasPush)return null;
     return <div className="notification-email-row" key={event}>
-     <strong>{label}</strong>
+     <span><strong>{label}</strong>{event==='settled'&&<small className="field-note" style={{display:'block'}}>Optional email summaries group results over 30 minutes.</small>}{event==='recap'&&<small className="field-note" style={{display:'block'}}>Tuesdays at 8 AM Eastern.</small>}</span>
       {hasEmail?<label className="toggle-row"><input type="checkbox" aria-label={label+" email"} disabled={!ready||saving}
        checked={scheduled?routine?.overrides[event]!==false:choices[event]?.email===true}
        onChange={e=>{

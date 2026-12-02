@@ -10,7 +10,7 @@ async function sleeper(path: string) {
 }
 
 export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper){
- const open=await db(`tickets?league_id=eq.${ID}&user_wallet_id=not.is.null&status=eq.OPEN&ticket_type=neq.future&market_week=lt.${state.week}&nfl_season=eq.${state.season}&select=id,market_week,ticket_legs(id,accepted_line,settlement_context)&order=market_week&limit=60`);
+ const open=await db('rpc/dev_weekly_settlement_candidates','POST',{p_league:ID,p_season:Number(state.season),p_week:state.week});
  const archive = await db(`league_result_weeks?league_id=eq.${ID}&nfl_season=eq.${state.season}&select=market_week,final,results`);
  const archived = new Map<number, any>(archive.map((row: any) => [row.market_week, row]));
  const eligible = [...new Set<number>(schedule.filter(game => game.week < state.week && game.week <= 18).map(game => game.week))]
@@ -23,12 +23,45 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
  let settled=0;
  for(const week of weeks){
   const board=boards.find((b:any)=>b.market_week===week);
-  if(!eligible.includes(week)||(board&&Date.parse(board.closes_at)+6*3600000>Date.now()))continue;
+  if(!schedule.some(game=>game.week===week&&game.status==='complete'))continue;
   const rows=await read(`https://api.sleeper.app/v1/league/${SL}/matchups/${week}`);
   if(!Array.isArray(rows)||rows.length!==teams.length||new Set(rows.map(row=>row.roster_id)).size!==teams.length||rows.some((x:any)=>!Number.isFinite(x.custom_points??x.points)))continue;
-  const points:any={},players:any={};for(const t of teams){const x=rows.find((r:any)=>r.roster_id===t.roster_id);if(!x)continue;points[t.id]={name:t.team_name,points:x.custom_points??x.points};for(const [id,p] of Object.entries(x.players_points||{}))if(Number.isFinite(p))players[id]={played:true,points:p};}
+  const [projections,stats,games,league]=await Promise.all([
+   read(`https://api.sleeper.com/projections/nfl/${state.season}/${week}?season_type=regular`),
+   read(`https://api.sleeper.com/stats/nfl/${state.season}/${week}?season_type=regular`),
+   read(`https://api.sleeper.app/scores/nfl/regular/${state.season}/${week}`),
+   read(`https://api.sleeper.app/v1/league/${SL}`),
+  ]);
+  if(!Array.isArray(projections)||!Array.isArray(stats)||!Array.isArray(games))continue;
+  const normalized=(team:string)=>({WSH:'WAS',JAC:'JAX',LA:'LAR'} as Record<string,string>)[team]??team;
+  const finalNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season)&&g.status==='complete')
+   .flatMap((g:any)=>[g.metadata?.home_team,g.metadata?.away_team]).filter(Boolean).map(normalized));
+  const scheduledNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season))
+   .flatMap((g:any)=>[g.metadata?.home_team,g.metadata?.away_team]).filter(Boolean).map(normalized));
+  const projectionById=new Map(projections.map((p:any)=>[String(p.player_id),p]));
+  const statsById=new Map(stats.map((p:any)=>[String(p.player_id),p]));
+  const points:any={},players:any={};
+  const ids=new Set<string>([...rows.flatMap((r:any)=>[...(r.players??[]),...(r.starters??[])]),...open.filter((t:any)=>t.market_week===week).flatMap((t:any)=>t.ticket_legs.flatMap((l:any)=>{
+   const m=l.settlement_context?.metadata??{};return [m.player_id,m.opponent_player_id,...m.home_player_ids??[],...m.away_player_ids??[]].filter(Boolean);
+  }))].map(String));
+  for(const id of ids){
+   const stat:any=statsById.get(id),projection:any=projectionById.get(id),nflTeam=stat?.team??projection?.team;
+   const bye=!!projection&&!!nflTeam&&!scheduledNfl.has(normalized(nflTeam));
+   const final=!!nflTeam&&(finalNfl.has(normalized(nflTeam))||bye);
+   const value=rows.map((r:any)=>r.players_points?.[id]).find(Number.isFinite);
+   // Zero points do not prove participation. Missing stats stay pending rather than paying a guessed result.
+   const participated=Number(stat?.stats?.gp)>0||['off_snp','def_snp','st_snp'].some(key=>Number(stat?.stats?.[key])>0)||!!stat&&String(stat.player_id)===nflTeam;
+   const known=participated||stat?.stats?.gp===0||stat?.stats?.gms_active===0||bye;
+   players[id]={played:participated,points:value??(stat?.stats?score(stat.stats,league.scoring_settings):0),final:final&&known};
+  }
+  for(const t of teams){const x=rows.find((r:any)=>r.roster_id===t.roster_id);if(!x)continue;
+   const starters=(x.starters??[]).map(String).filter((id:string)=>id!=='0');
+   points[t.id]={name:t.team_name,points:x.custom_points??x.points,final:eligible.includes(week)||starters.length>0&&starters.every((id:string)=>{
+    const p:any=statsById.get(id)??projectionById.get(id);return !!p?.team&&(finalNfl.has(normalized(p.team))||!scheduledNfl.has(normalized(p.team)));
+   })};
+  }
   if(Object.keys(points).length!==teams.length)continue;
-  if (!archived.get(week)?.final) {
+  if (eligible.includes(week)&&!archived.get(week)?.final) {
    const old = archived.get(week)?.results ?? {};
    const needProjections = teams.some((team: any) => !Number.isFinite(old[team.id]?.projection));
    const projectionInputs = needProjections ? await Promise.all([
@@ -55,9 +88,10 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
   }
   if(!board)continue;
   for(const t of open.filter((x:any)=>x.market_week===week)){
-   const outcomes=t.ticket_legs.map((leg:any)=>settleLeg(leg,{final:true,teams:points,players}));
-   if(outcomes.some((x:any)=>x.status==='OPEN'))continue;
-   await db('rpc/settle_dev_ticket','POST',{p_ticket:t.id,p_results:outcomes});settled++;
+   const outcomes=t.ticket_legs.map((leg:any)=>leg.status&&leg.status!=='OPEN'?{id:leg.id,status:leg.status,actual_value:leg.actual_value,evidence:leg.result_evidence}:settleLeg(leg,{final:eligible.includes(week),teams:points,players}));
+   if(!outcomes.some((x:any,i:number)=>x.status!==t.ticket_legs[i].status))continue;
+   const result=await db('rpc/settle_dev_ticket','POST',{p_ticket:t.id,p_results:outcomes});
+   if(result.status!=='OPEN'&&!result.duplicate)settled++;
   }
  }
  return settled;
