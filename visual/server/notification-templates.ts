@@ -498,7 +498,7 @@ export function renderNotificationEmail(kind:NotificationEvent,withDetails:boole
   action:event.action,href,rows:board?.edition?[]:rows,
   sections:withDetails&&board?editionSections(kind,board):"",
   sectionText:withDetails&&board?.edition?[
-   ...(board.edition.tickets??[]).map(t=>`Ticket ${t.id} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}`),
+   ...(board.edition.tickets??[]).map(t=>`Ticket ${t.id.slice(0,8)} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}`),
    ...(board.edition.offers??[]).map(o=>o.title+" · "+o.percent+"% Profit Boost\n"+(o.picks??[]).map(p=>p.label+" · "+formatOdds(p.odds)).join("\n")+"\n"+new URL(board.path+"/matchups?offer="+encodeURIComponent(o.slot),board.origin).href),
    ...(board.edition.rewards??[]).map(r=>r.label+" · "+r.percent+"% Profit Boost"),
    ...(kind==="opening"||kind==="monday_watch"?(board.matchups??[]).filter(pair=>pair.some(t=>t.id===board.team?.id)||(board.edition?.quotes??[]).some(q=>q.featured&&q.matchup===String(pair[0].matchupId))).map(pair=>pair.map(t=>t.name+(kind==="opening"?" · Projected "+Number(t.pregameProjection??t.projection??0).toFixed(1):" · Score "+Number(t.observed??0).toFixed(1))).join(" vs. ")+"\n"+(board.edition?.quotes??[]).filter(q=>q.matchup===String(pair[0].matchupId)).map(q=>(q.label??q.kind)+" · "+quotedOdds(q)).join("\n")):[]),

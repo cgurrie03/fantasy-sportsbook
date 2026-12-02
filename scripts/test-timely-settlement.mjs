@@ -42,6 +42,7 @@ const board=createEmailBoard({teams:[]},[],'https://example.test','/123',undefin
 board.edition={performance:{Won:2,Lost:1,'Still Open':0,'Pushed Or Voided':0},tickets:[{id:'12345678-1234-1234-1234-123456789012',status:'WON',stake:10,odds:264,actualReturn:36.4,potentialReturn:36.4,legs:[{selection:'P 10+',status:'WON',odds:100}]}]};
 const message=renderNotificationEmail('recap',true,{Week:12},board.origin,board.path,board.leagueName,board);
 assert.equal(message.subject,'Boff Weekly Recap · Week 12');assert(!message.html.includes('Still Open'));assert(!message.html.includes('Pushed Or Voided'));assert(message.html.includes('Ticket 12345678<'));assert(message.html.includes('background:#173d32;padding:2px'));
+assert(message.text.includes('Ticket 12345678 ·'));assert(!message.text.includes('Ticket 12345678-1234-'));
 board.edition.performance['Still Open']=1;assert(renderNotificationEmail('recap',true,{Week:12},board.origin,board.path,board.leagueName,board).html.includes('Still Open'));
 const combined=renderCombinedReports(['First League','second LEAGUE'].map((name,i)=>({id:String(i),name,path:'/123',week:12,details:true,payload:{teams:[]},edition:board.edition})),'recap',board.origin);
 assert(combined.html.includes('First League'));assert(combined.html.includes('second LEAGUE'));assert.equal(combined.subject,'Boff Weekly Recap · Week 12');
