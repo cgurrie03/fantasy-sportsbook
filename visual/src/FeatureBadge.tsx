@@ -6,6 +6,7 @@ import { league } from "./model";
 import type { Matchup } from "./model";
 import type { Assignment } from "./featuredRules";
 import history from "./season-context.json";
+import {streakBreakerExplanation} from './streakBreakerExplanation';
 
 function FeatureExplanation({ matchup, assignment }: { matchup: Matchup; assignment: Assignment }) {
   const { kind, targets } = assignment;
@@ -20,11 +21,7 @@ function FeatureExplanation({ matchup, assignment }: { matchup: Matchup; assignm
     facts.push(`${awayWon ? matchup.home.name : matchup.away.name} lost the previous meeting by ${Math.abs(prior.points-prior.against).toFixed(2)} in Wk. ${prior.week}.`);
   }
   if (kind === "revenge" && !prior) facts.push("A rematch after a close loss earlier this season.");
-  if (kind === "streak") for (const team of opponents) {
-    const games = rows.filter(row => row.roster === team.roster_id).sort((a,b) => b.week-a.week);
-    let wins = 0; for (const row of games) { if (row.points <= row.against) break; wins++; }
-    if (wins) facts.push(`${team.name} entered this week with ${wins} consecutive win${wins === 1 ? "" : "s"}.`);
-  }
+  if (kind === "streak") facts.push(streakBreakerExplanation(opponents,targets,rows));
   if (kind === "playoff") facts.push(`${recipients.join(" and ") || "The selected contender"} ${recipients.length > 1 ? "are" : "is"} fighting for a playoff spot.`);
   if (kind === "rivalry") facts.push("These teams are paired as rivals in your league.");
   if (kind === "upset") {

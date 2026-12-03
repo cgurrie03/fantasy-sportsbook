@@ -40,7 +40,7 @@ import type { ReviewSettings } from "./settings";
 
 export { TicketsPage } from "./TicketsPage";
 export function LeaguePage({ tickets: leagueTickets }: { tickets: Ticket[] }) {
-  const [tab, setTab] = useState("Sleeper Standings");
+  const [tab, setTab] = useState("boff Standings");
   const [sorting, setSorting] = useState({ key: "Rank", descending: false });
   const sortValue = (a: string | number, b: string | number) =>
     (typeof a === "string" ? a.localeCompare(String(b)) : a - Number(b)) *
@@ -182,7 +182,7 @@ export function LeaguePage({ tickets: leagueTickets }: { tickets: Ticket[] }) {
         </a>
       </div>
       <div className="tabs" role="tablist" aria-label="League Views">
-        {["Sleeper Standings", "boff Standings", "Managers"].map((t) => (
+        {["boff Standings", "Sleeper Standings", "Managers"].map((t) => (
           <button
             role="tab"
             aria-selected={tab === t}

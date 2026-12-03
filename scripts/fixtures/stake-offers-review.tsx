@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from '/src/App';
 import {WeeklyOfferCards} from '/src/WeeklyOffers';
+import {LeaguePage} from '/src/AccountPages';
 import '/src/styles.css';import '/src/refinements.css';import '/src/brand.css';import '/src/design-cleanup.css';
 const query=new URLSearchParams(location.search);
 document.documentElement.dataset.theme=query.has('dark')?'dark':'light';
@@ -13,4 +14,4 @@ function OfferFixture(){
  return <main style={{padding:'24px',maxWidth:'1300px',margin:'auto'}}><h1>Weekly Offers</h1><WeeklyOfferCards offers={offers.slice(0,count)} onOffer={slot=>{document.body.dataset.selectedOffer=slot;}}/></main>;
 }
 if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/matchups');
-createRoot(document.getElementById('root')!).render(query.has('offers')?<OfferFixture/>:<App/>);
+createRoot(document.getElementById('root')!).render(query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);

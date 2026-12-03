@@ -4,6 +4,13 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {stripVTControlCharacters} from 'node:util';
 import {chromium} from 'playwright';
+import {streakBreakerExplanation} from '../visual/src/streakBreakerExplanation.ts';
+const streakTeams=[{id:'kirko',name:'KirkOOO',roster_id:5,streak:'4W'},{id:'diablo',name:'Diabloo',roster_id:8,streak:'5W'}];
+assert.equal(streakBreakerExplanation(streakTeams,['kirko'],[]),'Diabloo entered this week with 5 consecutive wins.');
+assert.equal(streakBreakerExplanation([...streakTeams].reverse(),['kirko'],[]),'Diabloo entered this week with 5 consecutive wins.');
+const streakResults=[1,2,3,4,5].map(week=>({week,roster:8,points:100,against:80}));
+assert.equal(streakBreakerExplanation(streakTeams,['kirko'],streakResults),'Diabloo entered this week with 5 consecutive wins.');
+assert(streakBreakerExplanation(streakTeams,['kirko','diablo'],[]).includes('KirkOOO entered this week with 4 consecutive wins.'));
 const root=process.cwd(),output=path.join(root,'visual/test-results/stake-offers');
 await fs.mkdir(output,{recursive:true});
 for(const extension of ['html','tsx'])await fs.copyFile(path.join(root,'scripts/fixtures/stake-offers-review.'+extension),path.join(root,'visual/test-results/stake-offers-review.'+extension));
@@ -103,5 +110,14 @@ try{
   await mobile.screenshot({path:path.join(output,'offers-'+width+'.png')});await mobile.close();
  }
  assert.deepEqual(errors,[]);
+ const standings=await browser.newPage();
+ await standings.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+ await standings.goto(origin+'/test-results/stake-offers-review.html?league=1');
+ const leagueTabs=standings.getByRole('tablist',{name:'League Views'});
+ assert.equal(await leagueTabs.getByRole('tab').first().textContent(),'boff Standings');
+ assert.equal(await leagueTabs.getByRole('tab',{name:'boff Standings',exact:true}).getAttribute('aria-selected'),'true');
+ await leagueTabs.getByRole('tab',{name:'Sleeper Standings',exact:true}).click();
+ assert.equal(await leagueTabs.getByRole('tab',{name:'Sleeper Standings',exact:true}).getAttribute('aria-selected'),'true');
+ await standings.close();
  console.log('PASS: desktop/mobile blank stakes, additive presets and cents, manual entry, clear/reset, 10-second offer loop, dot navigation, hover/focus/hidden pauses, changing lists, reduced motion, details actions and layout. No hosted requests or real bets.');
 }finally{await browser?.close();server?.kill();}
