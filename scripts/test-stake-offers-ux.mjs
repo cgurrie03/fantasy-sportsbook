@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
+import {stripVTControlCharacters} from 'node:util';
 import {chromium} from 'playwright';
 const root=process.cwd(),output=path.join(root,'visual/test-results/stake-offers');
 await fs.mkdir(output,{recursive:true});
@@ -13,7 +14,7 @@ try{
  if(!origin){
   server=spawn(process.execPath,[path.join(root,'visual/node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port','0'],{cwd:path.join(root,'visual'),windowsHide:true,stdio:['ignore','pipe','pipe']});
   origin=await new Promise((resolve,reject)=>{let log='';const timeout=setTimeout(()=>reject(Error('Local Vite startup timed out: '+log)),30000);
-   const read=data=>{log+=data.toString();const found=log.match(/http:\/\/127\.0\.0\.1:\d+/);if(found){clearTimeout(timeout);resolve(found[0]);}};
+   const read=data=>{log+=data.toString();const found=stripVTControlCharacters(log).match(/http:\/\/127\.0\.0\.1:\d+/);if(found){clearTimeout(timeout);resolve(found[0]);}};
    server.stdout.on('data',read);server.stderr.on('data',read);server.once('exit',code=>{clearTimeout(timeout);reject(Error('Local Vite exited: '+code+' '+log));});
   });
  }
