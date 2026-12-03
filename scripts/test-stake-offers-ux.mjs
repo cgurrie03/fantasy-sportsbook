@@ -55,6 +55,10 @@ try{
  const visible=async()=>page.locator('.weekly-offer-summary[aria-hidden="false"] strong').allTextContents();
  assert((await active()).startsWith('Show Offer 1:'));
  assert.equal((await visible()).length,3);
+ for(const [width,columns] of [[500,1],[800,2],[1200,3]]){
+  await page.locator('main').evaluate((element,width)=>{element.style.width=width+'px';},width);
+  await page.waitForTimeout(350);assert.equal((await visible()).length,columns,'Cards respond to available content width');
+ }
  await page.clock.runFor(9700);assert((await active()).startsWith('Show Offer 1:'));
  await page.clock.runFor(400);assert((await active()).startsWith('Show Offer 2:'));
  for(const expected of [3,4,1]){await page.clock.runFor(10000);await page.waitForTimeout(300);await page.clock.runFor(50);assert((await active()).startsWith('Show Offer '+expected+':'));}

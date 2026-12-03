@@ -82,7 +82,7 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
   if (!count) return null;
   const copies=count>1?[...ordered,...ordered,...ordered]:ordered;
   return <section className="weekly-offer-carousel" aria-label="Weekly Offers" aria-roledescription="carousel"
-    style={{'--offer-columns':Math.min(3,count)} as CSSProperties}
+    style={{'--offer-count':Math.min(3,count)} as CSSProperties}
     onPointerEnter={event=>{if(event.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>setHovered(false)}
     onFocusCapture={event=>setFocused(event.target.matches(':focus-visible'))} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setFocused(false);}}>
    <div className="weekly-offer-summaries" ref={viewport}
