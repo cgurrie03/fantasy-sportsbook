@@ -64,6 +64,17 @@ try{
  await page.clock.runFor(400);assert((await active()).startsWith('Show Offer 2:'));
  for(const expected of [3,4,1]){await page.clock.runFor(10000);await page.waitForTimeout(300);await page.clock.runFor(50);assert((await active()).startsWith('Show Offer '+expected+':'));}
  assert.equal((await visible())[0],'Sunday Spotlight');
+ // Dot navigation crosses the same forward-moving buffer as automatic rotation.
+ await page.getByRole('button',{name:'Show Offer 4: Ten-Point Spotlight',exact:true}).click();
+ await page.waitForTimeout(350);await page.clock.runFor(50);
+ const trackX=()=>page.locator('.weekly-offer-track').evaluate(element=>new DOMMatrix(getComputedStyle(element).transform).m41);
+ const lastX=await trackX();
+ await page.getByRole('button',{name:'Show Offer 1: Sunday Spotlight',exact:true}).click();
+ await page.waitForTimeout(70);const crossingX=await trackX();
+ assert(crossingX<lastX,'Last-to-first dot navigation continues forward instead of reversing to the start');
+ await page.waitForTimeout(300);await page.clock.runFor(50);
+ assert.equal((await visible())[0],'Sunday Spotlight');
+ await page.mouse.move(1,1);
  await page.locator('.weekly-offer-carousel').hover();const held=await active();await page.clock.runFor(20000);assert.equal(await active(),held);
  await page.mouse.move(1,1);
  await page.getByRole('button',{name:'Show Offer 4: Ten-Point Spotlight',exact:true}).click();

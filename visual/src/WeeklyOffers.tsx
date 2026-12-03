@@ -37,6 +37,13 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
   const stopped=paused||hovered||focused||hidden;
   const restart=useCallback(()=>{elapsed.current=0;timer.current?.style.setProperty('stroke-dashoffset','1');},[]);
   const advance=useCallback((direction:number)=>setPosition(value=>reduced||!animate?count+((value-count+direction)%count+count)%count:value+direction),[reduced,animate,count]);
+  const showOffer=(index:number)=>{
+    restart();
+    setPosition(value=>{
+      const current=((value-count)%count+count)%count;
+      return reduced||!animate?count+index:value+(index-current+count)%count;
+    });
+  };
   useLayoutEffect(()=>{
     if(!count||!viewport.current)return;
     let frame=0;
@@ -115,7 +122,7 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
     </button>
     {ordered.map((offer,index)=><button type="button" key={offer.slot} className={'carousel-dot '+(active===index?'active':'')}
       aria-label={`Show Offer ${index+1}: ${offer.title}`} aria-current={active===index?'true':undefined}
-      onClick={()=>{restart();setPosition(count+index);}}>
+      onClick={()=>showOffer(index)}>
       {active===index&&!paused&&<svg className="carousel-timer" viewBox="0 0 20 20" aria-hidden="true">
         <circle className="timer-track" cx="10" cy="10" r="8"/>
         <circle ref={timer} className="timer-progress" cx="10" cy="10" r="8" pathLength="1"/>
