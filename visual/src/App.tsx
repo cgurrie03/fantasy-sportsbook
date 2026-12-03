@@ -87,7 +87,7 @@ export default function App() {
     () => localStorage.getItem("boff-visual-theme") === "dark",
   );
   const [selected, setSelected] = useState<Pick[]>([]);
-  const [stake, setStake] = useState(String(getSettings().defaultStake));
+  const [stake, setStake] = useState("");
   const [, setSettingsVersion] = useState(0);
   useEffect(() => {
     const refresh = () => {
@@ -483,6 +483,7 @@ export default function App() {
     if(live()){const quote=currentPick(p);if(!quote){setToast("This market is not available on the live dev board yet.");return;}p=quote;}
     const existing=selected.find(s=>s.id===p.id || ((s as any).quoteKey && (s as any).quoteKey===(p as any).quoteKey));
     if (existing) {
+      if(selected.length===1)setStake("");
       setSelected((s) => s.filter((x) => x.id !== existing.id));
       setBoost(0);
       setOfferId(null);
@@ -575,7 +576,7 @@ export default function App() {
       const next=await bookRequest();(window as any).__boffLive=next;
       const rows=next.tickets.map((t:any)=>receipt(t,next));
       setTickets(rows);setTicket(rows.find((t:Ticket)=>t.id===accepted.ticket_id)||null);
-      requestKey.current=crypto.randomUUID();setSelected([]);setUpdates([]);setBoost(0);setOfferId(null);setSlipOpen(false);setModal("receipt");
+      requestKey.current=crypto.randomUUID();setSelected([]);setStake("");setUpdates([]);setBoost(0);setOfferId(null);setSlipOpen(false);setModal("receipt");
       void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id){setRewards(data);const earned=data.filter((r:EarnedReward)=>!r.seen&&r.achievement.startsWith("betting"));if(earned.length)setRewardNotice(earned);}}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
     } catch(e){
       const message=(e as Error).message;setToast(message);setModal(null);setSlipOpen(true);
@@ -694,6 +695,7 @@ export default function App() {
             className="text-button muted"
             onClick={() => {
               setSelected([]);
+              setStake("");
               setBoost(0);
               setOfferId(null);
               setWeeklySlot("");
@@ -757,7 +759,10 @@ export default function App() {
             </div>
             <div className="stake-quick">
               {[5, 10, 25, 50].map((n) => (
-                <button key={n} onClick={() => setStake(String(n))}>
+                <button key={n} type="button" aria-label={`Add ${n} credits to stake`} onClick={() => setStake(current => {
+                  const entered=Number(current);
+                  return String((Math.round((Number.isFinite(entered)?entered:0)*100)+n*100)/100);
+                })}>
                   {n}
                 </button>
               ))}
@@ -781,7 +786,7 @@ export default function App() {
                 </strong>
               </div>
             </div>
-            {issue && (
+            {issue && (stake.trim()!=="" || issue!=="Enter at least 1 credit with up to two decimal places.") && (
               <p className="field-error" role="status">
                 {issue}
               </p>

@@ -383,14 +383,6 @@ export function ProfilePage({
     value: ReviewSettings[K],
   ) => setPrefs((p) => ({ ...p, [key]: value }));
   function save() {
-    if (
-      !Number.isFinite(prefs.defaultStake) ||
-      prefs.defaultStake <= 0 ||
-      prefs.defaultStake > 250
-    ) {
-      notify("Default stake must be between 0.01 and 250 credits.");
-      return;
-    }
     saveSettings(prefs);
     notify("Preferences Saved In This Browser");
   }
@@ -529,19 +521,6 @@ export function ProfilePage({
                   <option value="american">American (+100)</option>
                   <option value="decimal">Decimal (2.00)</option>
                 </select>
-              </label>
-              <label>
-                Default Stake
-                <input
-                  type="number"
-                  min=".01"
-                  max="250"
-                  step=".01"
-                  value={prefs.defaultStake}
-                  onChange={(e) =>
-                    update("defaultStake", Number(e.target.value))
-                  }
-                />
               </label>
               <label>
                 Starting Page

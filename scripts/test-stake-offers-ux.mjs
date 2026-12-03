@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright';
+const root=process.cwd(),output=path.join(root,'visual/test-results/stake-offers');
+await fs.mkdir(output,{recursive:true});
+for(const extension of ['html','tsx'])await fs.copyFile(path.join(root,'scripts/fixtures/stake-offers-review.'+extension),path.join(root,'visual/test-results/stake-offers-review.'+extension));
+let server,browser;
+const errors=[];
+try{
+ let origin=process.env.STAKE_OFFERS_ORIGIN;
+ if(!origin){
+  server=spawn(process.execPath,[path.join(root,'visual/node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port','0'],{cwd:path.join(root,'visual'),windowsHide:true,stdio:['ignore','pipe','pipe']});
+  origin=await new Promise((resolve,reject)=>{let log='';const timeout=setTimeout(()=>reject(Error('Local Vite startup timed out: '+log)),30000);
+   const read=data=>{log+=data.toString();const found=log.match(/http:\/\/127\.0\.0\.1:\d+/);if(found){clearTimeout(timeout);resolve(found[0]);}};
+   server.stdout.on('data',read);server.stderr.on('data',read);server.once('exit',code=>{clearTimeout(timeout);reject(Error('Local Vite exited: '+code+' '+log));});
+  });
+ }
+ browser=await chromium.launch({headless:true});
+ async function pageFor(width,surface='offers',motion='no-preference',dark=false){
+  const page=await browser.newPage({viewport:{width,height:950},reducedMotion:motion,hasTouch:width<760});
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  if(surface==='offers'){await page.clock.install({time:new Date('2026-12-02T12:00:00Z')});await page.clock.pauseAt(new Date('2026-12-02T12:00:01Z'));}
+  await page.goto(origin+'/test-results/stake-offers-review.html?'+new URLSearchParams({...surface==='offers'?{offers:'1'}:{},...dark?{dark:'1'}:{}}));
+  await page.locator(surface==='offers'?'.weekly-offer-carousel':'.odds-button').first().waitFor();
+  if(surface==='offers')await page.clock.runFor(100);
+  return page;
+ }
+ for(const width of [1440,390]){
+  const page=await pageFor(width,'stake');
+  await page.locator('.odds-button:visible').first().click();
+  if(width<760)await page.locator('.mobile-slip-handle').click();
+  const input=page.locator('input[id^="stake-"]:visible');
+  assert.equal(await input.inputValue(),'');
+  assert.equal(await page.getByText('Enter at least 1 credit with up to two decimal places.',{exact:true}).count(),0);
+  const quick=amount=>page.locator('.stake-quick:visible').getByRole('button',{name:`Add ${amount} credits to stake`,exact:true});
+  await quick(5).click();await quick(5).click();assert.equal(await input.inputValue(),'10');
+  await input.fill('12.34');
+  for(const [amount,expected] of [[5,'17.34'],[10,'27.34'],[25,'52.34'],[50,'102.34']]){await quick(amount).click();assert.equal(await input.inputValue(),expected);}
+  await input.fill('91.23');assert.equal(await input.inputValue(),'91.23');
+  await input.fill('');await quick(50).click();assert.equal(await input.inputValue(),'50');
+  await page.screenshot({path:path.join(output,'stake-'+width+'.png')});
+  await page.getByRole('button',{name:'Clear All',exact:true}).filter({visible:true}).click();
+  if(width<760){await page.keyboard.press('Escape');await page.locator('dialog[open]').waitFor({state:'hidden'});}
+  await page.locator('.odds-button:visible').first().click();
+  if(width<760)await page.locator('.mobile-slip-handle').click();
+  assert.equal(await input.inputValue(),'','A new ticket starts blank');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+width);
+  await page.close();
+ }
+ const page=await pageFor(1440);
+ const active=async()=>page.locator('.weekly-offer-controls [aria-current="true"]').getAttribute('aria-label');
+ const visible=async()=>page.locator('.weekly-offer-summary[aria-hidden="false"] strong').allTextContents();
+ assert((await active()).startsWith('Show Offer 1:'));
+ assert.equal((await visible()).length,3);
+ await page.clock.runFor(9700);assert((await active()).startsWith('Show Offer 1:'));
+ await page.clock.runFor(400);assert((await active()).startsWith('Show Offer 2:'));
+ for(const expected of [3,4,1]){await page.clock.runFor(10000);await page.waitForTimeout(300);await page.clock.runFor(50);assert((await active()).startsWith('Show Offer '+expected+':'));}
+ assert.equal((await visible())[0],'Sunday Spotlight');
+ await page.locator('.weekly-offer-carousel').hover();const held=await active();await page.clock.runFor(20000);assert.equal(await active(),held);
+ await page.mouse.move(1,1);
+ await page.getByRole('button',{name:'Show Offer 4: Ten-Point Spotlight',exact:true}).click();
+ assert((await active()).startsWith('Show Offer 4:'));await page.keyboard.press('Shift+Tab');await page.mouse.move(1,1);await page.clock.runFor(15000);assert((await active()).startsWith('Show Offer 4:'),'Keyboard focus pauses rotation');
+ await page.locator('body').click({position:{x:2,y:2}});await page.clock.runFor(10100);await page.waitForTimeout(300);await page.clock.runFor(50);assert((await active()).startsWith('Show Offer 1:'));
+ await page.evaluate(()=>{window.fixtureHidden=true;Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.fixtureHidden});document.dispatchEvent(new Event('visibilitychange'));});
+ const hidden=await active();await page.clock.runFor(20000);assert.equal(await active(),hidden);
+ await page.evaluate(()=>{window.fixtureHidden=false;document.dispatchEvent(new Event('visibilitychange'));});
+ await page.clock.runFor(10100);assert((await active()).startsWith('Show Offer 2:'));
+ await page.screenshot({path:path.join(output,'offers-desktop.png')});
+ await page.evaluate(()=>window.__offerCount(2));await page.clock.runFor(100);
+ assert.equal((await visible()).length,2);await page.clock.runFor(10100);assert((await active()).startsWith('Show Offer 2:'));
+ assert.equal(new Set(await visible()).size,2,'Two-offer loops do not repeat a card in the same viewport');
+ await page.evaluate(()=>window.__offerCount(1));await page.clock.runFor(100);
+ assert.equal(await page.locator('.weekly-offer-controls').count(),0);assert.equal((await visible()).length,1);
+ await page.evaluate(()=>window.__offerCount(0));assert.equal(await page.locator('.weekly-offer-carousel').count(),0);
+ await page.close();
+ for(const [width,motion,dark] of [[390,'no-preference',false],[320,'reduce',true]]){
+  const mobile=await pageFor(width,'offers',motion,dark);
+  assert.equal(await mobile.locator('.weekly-offer-summary[aria-hidden="false"]').count(),1);
+  await mobile.getByRole('button',{name:'Show Offer 3: Four Corners',exact:true}).tap();await mobile.clock.runFor(100);await mobile.waitForTimeout(300);
+  await mobile.getByRole('button',{name:'View Details: Four Corners',exact:true}).tap();assert.equal(await mobile.evaluate(()=>document.body.dataset.selectedOffer),'offer-3');
+  if(motion==='reduce'){assert.equal(await mobile.getByRole('button',{name:'Start Offer Rotation',exact:true}).count(),1);await mobile.clock.runFor(20000);assert.equal(await mobile.locator('[aria-current="true"]').getAttribute('aria-label'),'Show Offer 3: Four Corners');}
+  else {await mobile.clock.runFor(10100);assert.equal(await mobile.locator('[aria-current="true"]').getAttribute('aria-label'),'Show Offer 4: Ten-Point Spotlight','Rotation continues after touch navigation');}
+  assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Offer page overflow at '+width);
+  await mobile.screenshot({path:path.join(output,'offers-'+width+'.png')});await mobile.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS: desktop/mobile blank stakes, additive presets and cents, manual entry, clear/reset, 10-second offer loop, dot navigation, hover/focus/hidden pauses, changing lists, reduced motion, details actions and layout. No hosted requests or real bets.');
+}finally{await browser?.close();server?.kill();}

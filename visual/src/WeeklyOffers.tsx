@@ -1,3 +1,4 @@
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from "react";
 import { live } from "./live";
 import { american, price } from "./model";
 import { deadlineLabel } from "./settings";
@@ -15,22 +16,113 @@ export type WeeklyOffer = {
   picks: {id: string; label: string; odds: number; subject: string; kind: string; matchup: string}[];
 };
 
-export function WeeklyOfferCards({ offers, onOffer }: {
+type OfferCardsProps={
   offers: WeeklyOffer[];
   onOffer: (slot: string) => void;
-}) {
-  if (!offers.length) return null;
-  return <div className="weekly-offer-summaries" aria-label="Weekly Offers">
-    {[...offers].sort((a,b)=>Number(b.picks.length>1)-Number(a.picks.length>1)).map(offer=>
-      <article className="weekly-offer-summary" key={offer.slot}>
+};
+export function WeeklyOfferCards({offers,onOffer}:OfferCardsProps){
+  const ordered=[...offers].sort((a,b)=>Number(b.picks.length>1)-Number(a.picks.length>1));
+  return ordered.length?<WeeklyOfferCarousel key={ordered.map(offer=>offer.slot).join('|')} offers={ordered} onOffer={onOffer}/>:null;
+}
+function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
+  const count=ordered.length;
+  const [position,setPosition]=useState(count),[step,setStep]=useState(0),[visible,setVisible]=useState(Math.min(3,count));
+  const [animate,setAnimate]=useState(false),[paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[hidden,setHidden]=useState(document.hidden);
+  const track=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null),timer=useRef<SVGCircleElement>(null),elapsed=useRef(0);
+  const resetFrame=useRef(0);
+  const touch=useRef<{x:number;y:number}|null>(null);
+  const active=count?((position-count)%count+count)%count:0;
+  const stopped=paused||hovered||focused||hidden;
+  const restart=useCallback(()=>{elapsed.current=0;timer.current?.style.setProperty('stroke-dashoffset','1');},[]);
+  const advance=useCallback((direction:number)=>setPosition(value=>reduced||!animate?count+((value-count+direction)%count+count)%count:value+direction),[reduced,animate,count]);
+  useLayoutEffect(()=>{
+    if(!count||!viewport.current)return;
+    let frame=0;
+    const measure=()=>{
+      const card=track.current?.firstElementChild as HTMLElement|null;
+      if(!card||!track.current||!viewport.current)return;
+      const gap=parseFloat(getComputedStyle(track.current).columnGap)||0;
+      const width=card.getBoundingClientRect().width+gap;
+      setStep(width);setVisible(Math.max(1,Math.min(count,Math.round((viewport.current.clientWidth+gap)/width))));
+    };
+    const observer=new ResizeObserver(measure);observer.observe(viewport.current);
+    frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>setAnimate(true));});
+    return()=>{observer.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(resetFrame.current);};
+  },[count]);
+  useEffect(()=>{restart();},[active,restart]);
+  useEffect(()=>{
+    const update=()=>setHidden(document.hidden);
+    document.addEventListener('visibilitychange',update);
+    return()=>document.removeEventListener('visibilitychange',update);
+  },[]);
+  useEffect(()=>{
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    const update=()=>{setReduced(media.matches);if(media.matches){setPaused(true);setPosition(value=>count+((value-count)%count+count)%count);}};
+    media.addEventListener('change',update);return()=>media.removeEventListener('change',update);
+  },[count]);
+  useEffect(()=>{
+    if(stopped||count<2)return;
+    let frame=0,previous=performance.now();
+    const tick=(now:number)=>{
+      if(document.querySelector('dialog[open]')){previous=now;frame=requestAnimationFrame(tick);return;}
+      elapsed.current+=now-previous;previous=now;
+      timer.current?.style.setProperty('stroke-dashoffset',String(Math.max(0,1-elapsed.current/10000)));
+      if(elapsed.current>=10000)advance(1);
+      else frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
+  },[position,count,stopped,advance]);
+  const finishLoop=()=>{
+    if(!count||position>=count&&position<count*2)return;
+    setAnimate(false);setPosition(count+active);
+    resetFrame.current=requestAnimationFrame(()=>{resetFrame.current=requestAnimationFrame(()=>setAnimate(true));});
+  };
+  if (!count) return null;
+  const copies=count>1?[...ordered,...ordered,...ordered]:ordered;
+  return <section className="weekly-offer-carousel" aria-label="Weekly Offers" aria-roledescription="carousel"
+    style={{'--offer-columns':Math.min(3,count)} as CSSProperties}
+    onPointerEnter={event=>{if(event.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>setHovered(false)}
+    onFocusCapture={event=>setFocused(event.target.matches(':focus-visible'))} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setFocused(false);}}>
+   <div className="weekly-offer-summaries" ref={viewport}
+    onTouchStart={event=>{touch.current={x:event.changedTouches[0].clientX,y:event.changedTouches[0].clientY};}}
+    onTouchEnd={event=>{const start=touch.current;touch.current=null;if(!start||count<2)return;
+      const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;
+      if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){restart();advance(dx<0?1:-1);}
+    }}>
+    <div className="weekly-offer-track" ref={track} style={{transform:`translateX(-${count>1?position*step:0}px)`,transition:animate?'transform 250ms cubic-bezier(.22,1,.36,1)':'none'}}
+     onTransitionEnd={event=>{if(event.target===track.current)finishLoop();}}>
+    {copies.map((offer,index)=>{
+      const showing=count===1||index>=position&&index<position+visible;
+      return <article className="weekly-offer-summary" key={offer.slot+':'+index} inert={!showing} aria-hidden={!showing}
+        aria-label={`${index%count+1} of ${count}: ${offer.title}`} aria-roledescription="slide">
         <div className="offer-summary-copy"><strong>{offer.title}</strong>
         <span>{offer.picks.length>1?`${offer.picks.length}-Leg Parlay · `:""}{offer.percent}% Boost</span></div>
         <div className="offer-summary-footer">
           <span className="offer-summary-value">{offer.used?"Used":offer.base?price(american(1+(offer.base-1)*(1+offer.percent/100))):""}</span>
           <button className="button secondary compact-button" aria-label={`View Details: ${offer.title}`} onClick={()=>onOffer(offer.slot)}>View Details</button>
         </div>
-      </article>)}
-  </div>;
+      </article>;
+    })}
+    </div>
+   </div>
+   {count>1&&<div className="carousel-controls weekly-offer-controls">
+    <button type="button" className="carousel-pause" aria-label={paused?'Start Offer Rotation':'Pause Offer Rotation'} onClick={()=>setPaused(value=>!value)}>
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        {paused?<path d="m5 3 7 5-7 5Z"/>:<path d="M5 3v10M11 3v10"/>}
+      </svg>
+    </button>
+    {ordered.map((offer,index)=><button type="button" key={offer.slot} className={'carousel-dot '+(active===index?'active':'')}
+      aria-label={`Show Offer ${index+1}: ${offer.title}`} aria-current={active===index?'true':undefined}
+      onClick={()=>{restart();setPosition(count+index);}}>
+      {active===index&&!paused&&<svg className="carousel-timer" viewBox="0 0 20 20" aria-hidden="true">
+        <circle className="timer-track" cx="10" cy="10" r="8"/>
+        <circle ref={timer} className="timer-progress" cx="10" cy="10" r="8" pathLength="1"/>
+      </svg>}
+    </button>)}
+   </div>}
+  </section>;
 }
 const marketNames: Record<string,string> = {
   player_h2h: "Player Head-to-Head",
