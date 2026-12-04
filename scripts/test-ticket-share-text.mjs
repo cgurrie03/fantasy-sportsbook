@@ -5,6 +5,7 @@ for(const sample of sharedBetSamples){
  const text=ticketShareText(sample.ticket,shareContext);
  assert(text.includes(shareContext.url),sample.name+' retains its short ticket link');
  assert(!text.includes('undefined')&&!text.includes('[object Object]'),sample.name);
+ if(sample.ticket.picks.some(pick=>pick.family==='future_playoffs'))assert(sample.ticket.picks.length>=2,'Make/miss samples respect the two-pick minimum');
  for(const pick of sample.ticket.picks)if(pick.matchupLabel)assert(text.indexOf(pick.matchupLabel)<text.indexOf(pick.label+' ·'),sample.name+' places its matchup before the selection');
 }
 const total=sharedBetSamples.find(row=>row.name==='Matchup Total — Over').ticket;

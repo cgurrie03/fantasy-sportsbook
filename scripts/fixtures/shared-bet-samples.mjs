@@ -1,8 +1,11 @@
 export const shareContext={fallbackParticipant:'Cooper Gurrie',url:'https://sportsbook.coopergurrie.com/t/SAMPLE-TICKET',teams:[{id:'a',name:'The 20 Year Rebuild'},{id:'b',name:'Kyle Monangai'}]};
 const matchup='The 20 Year Rebuild vs. Kyle Monangai';
 const pick=(family,label,odds=-110,extra={})=>({id:family,label,odds,detail:'',family,group:'a:b',matchupLabel:matchup,kind:'weekly',...extra});
-const ticket=(picks,status='Open',extra={})=>({id:'sample',label:picks.length===1?'Single':picks.length+'-Leg Parlay',participant:'Cooper Gurrie',stake:10,odds:picks.length===1?picks[0].odds:264,status,created:'Sample',season:'2026',week:13,picks,...extra});
-const one=(name,group,p)=>({name,group,ticket:ticket([p])});
+const ticket=(picks,status='Open',extra={})=>{
+ const combined=picks.reduce((value,pick)=>value*(pick.odds>0?1+pick.odds/100:1+100/-pick.odds),1);
+ return {id:'sample',label:picks.length===1?'Single':picks.length+'-Leg Parlay',participant:'Cooper Gurrie',stake:10,odds:picks.length===1?picks[0].odds:combined>=2?Math.round((combined-1)*100):Math.round(-100/(combined-1)),status,created:'Sample',season:'2026',week:13,picks,...extra};
+};
+const one=(name,group,p)=>({name,group,ticket:ticket(p.family==='future_playoffs'?[p,{...p,id:p.id+'-second',label:'Diabloo · Make Playoffs',odds:-400}]:[p])});
 export const sharedBetSamples=[
  one('Moneyline','Matchups',pick('moneyline','The 20 Year Rebuild',140)),
  one('Spread','Matchups',pick('spread','The 20 Year Rebuild +3.5')),
