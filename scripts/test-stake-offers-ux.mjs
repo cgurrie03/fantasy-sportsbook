@@ -137,6 +137,7 @@ try{
   assert.equal(await mobile.locator('.weekly-offer-summary[aria-hidden="false"]').count(),1);assert.equal(await mobile.locator('.weekly-offer-controls').count(),1,'Two offers still need mobile navigation');
   if(motion!=='reduce'){await mobile.clock.runFor(10100);assert((await mobile.locator('[aria-current="true"]').getAttribute('aria-label')).startsWith('Show Offer 2:'),'Two offers rotate when mobile shows only one');}
   await mobile.evaluate(()=>window.__offerCount(1));await mobile.clock.runFor(100);
+  await mobile.locator('.weekly-offer-controls').waitFor({state:'detached'});
   assert.equal(await mobile.locator('.weekly-offer-controls').count(),0,'One mobile offer stays static');
   assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Offer page overflow at '+width);
   await mobile.screenshot({path:path.join(output,'offers-'+width+'.png')});await mobile.close();

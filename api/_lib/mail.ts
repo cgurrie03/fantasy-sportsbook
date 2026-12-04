@@ -793,11 +793,11 @@ export async function deliverEmails(
                 }
                 if(row.kind==="confirmation")designed=renderAccountEmail("confirmation",visual,Object.fromEntries(c.details),visual.edition?.tickets?.[0]);
                 else {
-                  const {isSwitchableEmail,renderLeagueSwitcherEmail}=await import("../../visual/server/email-switcher.js");
+                  const {isSwitchableEmail,renderSingleLeagueEmail}=await import("../../visual/server/email-switcher.js");
                   if(isSwitchableEmail(row.kind)&&user){
                     const reports=await db.rpc("dev_email_switcher",{p_user:user,p_kind:row.kind,p_week:row.market_week,p_primary:row.league_id});
                     if(reports.error)throw Error("League email reports could not be prepared.");
-                    if(reports.data?.length)designed=renderLeagueSwitcherEmail(reports.data,row.kind,url.origin,row.league_id);
+                    if(reports.data?.length)designed=renderSingleLeagueEmail(reports.data,row.kind,url.origin,row.league_id);
                   }
                   designed??=renderNotificationEmail(row.kind,detailed,{Week:row.market_week},url.origin,path,visual.leagueName,visual);
                 }

@@ -1,6 +1,6 @@
 import {deliverPush,ensurePushKeys,type PushDevice} from "./notification-push.ts";
 import {createEmailBoard,renderNotificationEmail,renderAccountEmail,notificationKinds,type NotificationEvent} from "./notification-templates.ts";
-import {isSwitchableEmail,renderLeagueSwitcherEmail,renderCombinedReports} from "./email-switcher.ts";
+import {isSwitchableEmail,renderSingleLeagueEmail,renderCombinedReports} from "./email-switcher.ts";
 import {settleDevWeeks} from "./dev-results.ts";
 import {buildDevBook} from "./dev-pricing.ts";
 import {bracketLabel,findBracketGame} from "./postseason.ts";
@@ -308,7 +308,7 @@ Deno.serve(async(req:Request)=>{
    if(event.kind==="reward"&&event.details?.Achievement)message.subject=`Boff · ${event.details.Achievement} Boost Earned`;
    if(event.email&&isSwitchableEmail(event.kind)){
     const reports=await db("rpc/dev_email_switcher","POST",{p_user:event.userId,p_kind:event.kind,p_week:Number(event.details?.Week??state.week),p_primary:leagueId});
-    if(reports.length)message=renderLeagueSwitcherEmail(reports,event.kind,origin,leagueId);
+    if(reports.length)message=renderSingleLeagueEmail(reports,event.kind,origin,leagueId);
    }
    if(event.email)await db(message.leagues?'rpc/dev_capture_combined_report':"rpc/dev_capture_notification","POST",{p_league:leagueId,p_user:event.userId,p_key:event.key,
     p_kind:event.kind,p_subject:message.subject,p_html:message.html,p_text:message.text,...message.leagues?{p_leagues:message.leagues.map((league:any)=>league.id)}:{}});

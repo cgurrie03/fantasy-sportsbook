@@ -41,7 +41,7 @@ assert.equal(calls[0].p_results[0].status,'LOST');assert.equal(calls[0].p_result
 const board=createEmailBoard({teams:[]},[],'https://example.test','/123',undefined,'exact league CASE');
 board.edition={performance:{Won:2,Lost:1,'Still Open':0,'Pushed Or Voided':0},tickets:[{id:'12345678-1234-1234-1234-123456789012',status:'WON',stake:10,odds:264,actualReturn:36.4,potentialReturn:36.4,legs:[{selection:'P 10+',status:'WON',odds:100}]}]};
 const message=renderNotificationEmail('recap',true,{Week:12},board.origin,board.path,board.leagueName,board);
-assert.equal(message.subject,'Boff Weekly Recap · Week 12');assert(!message.html.includes('Still Open'));assert(!message.html.includes('Pushed Or Voided'));assert(message.html.includes('Ticket 12345678<'));assert(message.html.includes('background:#173d32;padding:2px'));
+assert.equal(message.subject,'Boff Weekly Recap · Week 12');assert(!message.html.includes('Still Open'));assert(!message.html.includes('Pushed Or Voided'));assert(message.html.includes('Ticket 12345678<'));assert(message.html.includes('/email-icons/v2/leg-won.png'));
 assert(message.text.includes('Ticket 12345678 ·'));assert(!message.text.includes('Ticket 12345678-1234-'));
 const settled=renderNotificationEmail('settled',true,{Week:12},board.origin,board.path,board.leagueName,board);
 assert(settled.html.includes('my-bets?ticket=12345678-1234-1234-1234-123456789012'));

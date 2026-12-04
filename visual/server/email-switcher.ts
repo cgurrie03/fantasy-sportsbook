@@ -21,9 +21,15 @@ export function renderLeagueReport(row:LeagueEmail,kind:SwitchableEmailKind,orig
  board.switcherUrl=emailReaderUrl(origin,kind,row.id,row.week);
  return renderNotificationEmail(kind,true,{Week:row.week},origin,row.path,row.name,board);
 }
+/** Active mail stays focused on one league until multi-league delivery is released. */
+export function renderSingleLeagueEmail(rows:LeagueEmail[],kind:SwitchableEmailKind,origin:string,primaryId:string){
+ const row=rows.find(row=>row.id===primaryId);
+ if(!row)throw Error("No authorized primary league report");
+ return {...renderLeagueReport(row,kind,origin),leagues:[{id:row.id,details:true}]};
+}
 export function readerDropdown(html:string,options:LeagueEmailOption[],selected:string){
  const select=`<label style="display:block;font-size:11px;color:#b2c4b7;margin-bottom:4px" for="league-focus">League</label><select id="league-focus" aria-label="League Of Focus" style="box-sizing:border-box;width:100%;max-width:100%;padding:8px 28px 8px 10px;border:1px solid #527364;border-radius:6px;background:#17392f;color:#f1f4ee;font:700 14px Public Sans,Arial,sans-serif">${options.map(option=>`<option value="${escape(option.id)}"${option.id===selected?" selected":""}>${escape(option.name)}</option>`).join("")}</select>`;
- return html.replace("<head>",'<head><base target="_top">').replace(/<!--league-focus-->[\s\S]*?<!--\/league-focus-->/,emailTheme(select,false));
+ return html.replace("<head>",'<head><base target="_top">').replace(/<!--league-focus-->[\s\S]*?<!--\/league-focus-->/,identity=>emailTheme(select,false)+identity);
 }
 function ampBody(html:string){
  return html.match(/<body[^>]*>([\s\S]*)<\/body>/i)![1]

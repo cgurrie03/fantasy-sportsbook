@@ -73,17 +73,17 @@ export function createEmailBoard(
  return {origin,path,leagueName,leagueAvatar:payload.leagueAvatar,team:teams.find(t=>t.id===teamId),teams,matchups,standings};
 }
 function avatarHtml(name:string,value?:string|null,size=36){
- const url=value&&(/^[\w-]{1,100}$/.test(value)?"https://sleepercdn.com/avatars/thumbs/"+value:
+ const url=value&&(/^[\w-]{1,100}$/.test(value)?"https://sleepercdn.com/avatars/"+value:
   /^https:\/\/(?:[a-z0-9-]+\.)*sleepercdn\.com\/[\w%./-]+$/i.test(value)?value:null);
- return url?`<img width="${size}" height="${size}" alt="" src="${escape(url)}" style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:#214438">`:
+ return url?`<img width="${size}" height="${size}" alt="" src="${escape(url)}" style="display:block;width:${size}px;height:${size}px;object-fit:cover;object-position:center;border-radius:50%;background:#214438">`:
   `<span aria-hidden="true" style="display:inline-block;width:${size}px;text-align:center;line-height:${size}px;background:#214438;border-radius:50%;font-weight:bold;color:#f1f4ee">${escape(name.slice(0,2).toUpperCase())}</span>`;
 }
 export function renderEmailBoard(board:EmailBoard,detailed:boolean){
  const site=(page:string)=>escape(new URL(board.path+"/"+page,board.origin).href);
- const id=`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#214438" style="border:1px solid #345046;border-radius:8px;margin:0 0 20px"><tr>
-  <td align="center" style="padding:14px 14px 8px"><a href="${site("league")}" aria-label="Open league">${avatarHtml(board.leagueName,board.leagueAvatar,40)}</a></td></tr><tr>
-  <td align="center" style="padding:0 14px 14px;text-align:center;color:#f1f4ee"><!--league-focus--><a href="${board.switcherUrl?escape(board.switcherUrl):site("league")}" style="color:#f1f4ee;text-decoration:none;font-weight:bold">${escape(board.leagueName)}${board.switcherUrl?' <span style="color:#e5c78d">▾</span>':""}</a><!--/league-focus-->
-  ${board.team?`<table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr><td style="padding:8px 6px 0 0">${avatarHtml(board.team.name,board.team.avatar,20)}</td><td style="padding-top:8px;color:#b2c4b7;font-size:12px">${escape(board.team.name)}</td></tr></table>`:""}</td></tr></table>`;
+ const id=`<!--league-focus--><a href="${site("matchups")}" aria-label="${escape("Open "+board.leagueName)}" style="display:block;text-decoration:none;color:#f1f4ee"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#214438" style="border:1px solid #345046;border-radius:8px;margin:0 0 20px"><tr>
+  <td align="center" style="padding:14px 14px 8px">${avatarHtml(board.leagueName,board.leagueAvatar,40)}</td></tr><tr>
+  <td align="center" style="padding:0 14px 14px;text-align:center;color:#f1f4ee"><strong>${escape(board.leagueName)}</strong>
+  ${board.team?`<table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr><td style="padding:8px 6px 0 0">${avatarHtml(board.team.name,board.team.avatar,20)}</td><td style="padding-top:8px;color:#b2c4b7;font-size:12px">${escape(board.team.name)}</td></tr></table>`:""}</td></tr></table></a><!--/league-focus-->`;
  if(!detailed)return {identity:id,sections:"",text:[board.leagueName,board.team?.name].filter(Boolean).join(" · ")};
  const score=(value?:number)=>typeof value==="number"&&Number.isFinite(value)?value.toFixed(1):"—";
  const matchups=(board.matchups??[]).map(pair=>`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#102b24" style="border:1px solid #345046;border-radius:8px;margin:0 0 9px">
@@ -128,17 +128,26 @@ function emailAction(label:string,href:string,align='center'){
  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="${align}" style="padding-top:10px"><table role="presentation" align="${align}" cellspacing="0" cellpadding="0"><tr><td bgcolor="#dfbd73" style="border-radius:5px;mso-padding-alt:9px 12px"><a href="${escape(href)}" style="display:inline-block;padding:9px 12px;mso-padding-alt:0;color:#16392f;font:700 13px/20px Public Sans,Arial,sans-serif;text-decoration:none">${escape(label)}</a></td></tr></table></td></tr></table>`;
 }
 function emailIcon(name:string,size=24,origin="https://sportsbook.coopergurrie.com"){
- const src=new URL("/email-icons/v1/"+name+".png",origin).href;
+ const src=new URL("/email-icons/"+(name.startsWith("leg-")?"v2":"v1")+"/"+name+".png",origin).href;
  return `<img width="${size}" height="${size}" src="${escape(src)}" alt="" style="display:block;width:${size}px;height:${size}px;border:0">`;
 }
 function renderPrototype(content:PrototypeContent){
  const body="Public Sans, Arial, sans-serif";
  const board=content.board?renderEmailBoard(content.board,false):null;
  const fontUrl=content.board?escape(new URL("/fonts/public-sans.woff2",content.board.origin).href):"";
- const footer=`<tr><td bgcolor="#102b24" style="padding:17px 24px 19px;border-top:1px solid #345046;font-family:${body};font-size:13px;line-height:1.55;color:#b2c4b7">
-  <p style="margin:0 0 4px;font-weight:bold">${escape(content.footerHeading)}</p>
-  <p style="margin:0 0 8px">${escape(content.footerText)}</p>
-  <a href="${escape(content.footerHref)}" style="color:#e5c78d;font-weight:bold;text-decoration:underline">${escape(content.footerLink)}</a>
+ const footerBase=content.board?new URL(content.board.path+"/",content.board.origin).href:new URL("/",content.href).href;
+ const footerLinks=[
+  ["Weekly Slate",new URL("matchups",footerBase).href],
+  ["My Bets",new URL("my-bets",footerBase).href],
+  ["Email Preferences",new URL("profile?section=communications",footerBase).href],
+  ["How To Play",new URL("matchups?guide=1",footerBase).href],
+  ["Contact & Feedback",new URL("matchups?feedback=1",footerBase).href],
+ ];
+ const footer=`<tr><td bgcolor="#102b24" align="center" style="padding:20px 24px;border-top:1px solid #345046;font-family:${body};font-size:12px;line-height:1.65;color:#b2c4b7;text-align:center">
+  <p style="margin:0 0 8px;font-weight:bold;color:#f1f4ee">Boff${content.board?" · "+escape(content.board.leagueName):""}</p>
+  <p style="margin:0 0 12px">${escape(content.footerText)}</p>
+  <p style="margin:0 0 10px">${footerLinks.map(([label,href])=>`<a href="${escape(href)}" style="display:inline-block;margin:3px 7px;color:#e5c78d;font-weight:bold;text-decoration:underline">${escape(label)}</a>`).join(" ")}</p>
+  <p style="margin:0">Free Virtual Credits · No Cash Wagers</p>
  </td></tr>`;
  const weekBubble=content.heading==="New Weekly Markets"&&/^Week \d+$/.test(content.context??"");
  const details=content.rows.length?`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 20px;color:#f1f4ee">
@@ -166,7 +175,7 @@ function renderPrototype(content:PrototypeContent){
   </td></tr></table>
  </body></html>`;
  const text=[content.heading,content.context,content.message,...content.rows.map(([k,v])=>k+": "+v),content.hideAction?null:content.action+": "+content.href,
-  content.sectionText,board?.text,content.footerHeading,content.footerText,content.footerLink+": "+content.footerHref].filter(Boolean).join("\n\n");
+  content.sectionText,board?.text,content.footerText,...footerLinks.map(([label,href])=>label+": "+href),"Free Virtual Credits · No Cash Wagers"].filter(Boolean).join("\n\n");
  return {subject:content.subject,html:emailTheme(html),text};
 }
 
@@ -177,10 +186,11 @@ function quotedOdds(quote:EmailQuote){
  const profit=(quote.odds>0?quote.odds/100:100/Math.abs(quote.odds))*(1+quote.boost/100);
  return formatOdds(Math.round(profit>=1?profit*100:-100/profit))+" ("+quote.boost+"% Boost)";
 }
-const sectionHeading=(name:string)=>{
- const tone=/Lost|Closest/.test(name)?['#fff1ee','#a23e34']:/Open|Monday/.test(name)?['#f2eef9','#66527e']:/Reward|Offer|Highlight/.test(name)?['#fff6dc','#8a5a13']:['#edf3f0','#376047'];
- return `<h2 style="margin:24px 0 14px;padding:10px 14px;background:${tone[0]};border-left:3px solid ${tone[1]};border-radius:4px;text-align:center;font:700 17px/1.4 Public Sans,Arial,sans-serif;color:#173d32">${escape(capitalizeEmail(name))}</h2>`;
-};
+const sectionHeading=(name:string)=>`<h2 style="margin:24px 0 14px;padding:11px 14px;background:#214438;border-radius:6px;text-align:center;font:700 16px/1.4 Public Sans,Arial,sans-serif;color:#f1f4ee">${escape(capitalizeEmail(name))}</h2>`;
+function playerHeadshot(name:string,value:string){
+ const src=/^https:\/\/(?:[a-z0-9-]+\.)*sleepercdn\.com\/[\w%./-]+$/i.test(value)?value.replace('/avatars/thumbs/','/avatars/').replace('/players/thumb/','/players/'):null;
+ return src?`<img src="${escape(src)}" width="48" height="64" alt="${escape(name)}" style="display:block;width:48px;height:64px;object-fit:contain;object-position:center bottom;border:0">`:"";
+}
 function facts(rows:Record<string,string|number>,highlight?:string,margin=20){
  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 ${margin}px">${Object.entries(rows).map(([label,value])=>`<tr><td style="padding:8px 0;color:#b2c4b7;font-size:14px;line-height:1.5">${escape(capitalizeEmail(label))}</td><td align="right" style="padding:8px 0 8px 12px;font-size:14px;line-height:1.5;${label===highlight?"color:#e5c78d;font-weight:bold;":""}">${escape(String(value))}</td></tr>`).join("")}</table>`;
 }
@@ -216,7 +226,7 @@ export function renderEmailTicket(ticket:EmailTicket,board?:EmailBoard,showActio
   return header+group.legs.map(leg=>{
    const status=state(leg.status);
    const sameTeams=["Spread","Moneyline","Match Total","Team Total","Team Milestone","Winning Margin"].includes(leg.market??"")&&!!group.game&&!!leg.result?.teams?.length&&leg.result.teams.every(team=>group.game!.teams.some(member=>member.name===team.name&&member.score===team.score));
-   return `<tr><td width="28" valign="top" style="padding:14px 10px 14px 12px;color:${tones[status]??"#b2c4b7"};font-size:18px"><span role="img" aria-label="${escape(capitalizeEmail(status))} Leg" style="display:inline-block;border-radius:50%;${status==='won'?'background:#173d32;padding:2px;':''}">${emailIcon("leg-"+(["won","lost","open","push","voided"].includes(status)?status:"open"),24,board?.origin)}</span></td><td style="padding:14px 12px 14px 0;border-bottom:1px solid #345046;font-size:14px;line-height:1.5">
+   return `<tr><td width="28" valign="top" style="padding:14px 10px 14px 12px;color:${tones[status]??"#b2c4b7"};font-size:18px"><span role="img" aria-label="${escape(capitalizeEmail(status))} Leg" style="display:inline-block;border-radius:50%;">${emailIcon("leg-"+(["won","lost","open","push","voided"].includes(status)?status:"open"),24,board?.origin)}</span></td><td style="padding:14px 12px 14px 0;border-bottom:1px solid #345046;font-size:14px;line-height:1.5">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="font-weight:bold">${escape(leg.selection)}</td><td align="right" valign="top" style="padding-left:10px;white-space:nowrap">${formatOdds(leg.odds)}</td></tr></table>
     ${leg.market?`<div style="color:#b2c4b7;margin-top:4px">${escape(capitalizeEmail(leg.market.replaceAll("_"," ")))}</div>`:""}
     ${showProgress?ticketLegResult(leg,sameTeams):""}
@@ -259,7 +269,7 @@ function matchupEmail(pair:[EmailTeam,EmailTeam],board:EmailBoard,quotes:EmailQu
      (team.observed+opponent.observed-Number(quote.line))*(quote.side==="over"?1:-1);
     outcome=Math.abs(difference)<0.001?"push":difference>0?"won":"lost";
    }
-   return `<td width="33.33%" valign="top" style="padding:0 3px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#17392f" style="border:1px solid ${outcome==="won"?"#e5c78d":"#345046"};border-radius:6px"><tr><td align="center" valign="middle" height="64" style="height:64px;padding:5px 2px;font-size:12px;line-height:1.45;color:#f1f4ee"><span style="color:#b2c4b7">${escape(title)}</span><br>${quote?.boost?`<del style="color:#b2c4b7;margin-right:4px">${formatOdds(quote.odds)}</del>`:""}<strong style="color:${quote?.boost||outcome==="won"?"#e5c78d":"#f1f4ee"}">${quote?escape(quote.boost?quotedOdds(quote).split(" (")[0]:formatOdds(quote.odds)):"—"}</strong>${quote?.boost?`<div style="margin-top:3px;font-size:10px;white-space:nowrap;color:#e5c78d">${quote.boost}% Boost</div>`:""}${outcome?`<table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr><td style="padding-top:4px;font-size:11px;color:${outcome==="won"?"#e5c78d":"#b2c4b7"}">${capitalizeEmail(outcome)}</td></tr></table>`:""}</td></tr></table></td>`;
+   return `<td width="33.33%" valign="top" style="padding:0 3px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#17392f" style="border:1px solid ${outcome==="won"?"#e5c78d":"#345046"};border-radius:6px"><tr><td align="center" valign="middle" height="64" style="height:64px;padding:5px 2px;font-size:12px;line-height:1.45;color:#f1f4ee"><span style="color:#b2c4b7">${escape(title)}</span><br>${quote?.boost?`<del style="color:#b2c4b7;margin-right:4px">${formatOdds(quote.odds)}</del>`:""}<strong style="color:${quote?.boost||outcome==="won"?"#e5c78d":"#f1f4ee"}">${quote?escape(quote.boost?quotedOdds(quote).split(" (")[0]:formatOdds(quote.odds)):"—"}</strong>${quote?.boost&&mode!=="final"?`<div style="margin-top:3px;font-size:10px;white-space:nowrap;color:#e5c78d">${quote.boost}% Boost</div>`:""}${outcome?`<table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr><td style="padding-top:4px;font-size:11px;color:${outcome==="won"?"#e5c78d":"#b2c4b7"}">${capitalizeEmail(outcome)}</td></tr></table>`:""}</td></tr></table></td>`;
   };
   const projection=mode==="opening"?team.pregameProjection??team.projection:team.currentProjection??team.projection;
   return `<tr><td style="padding:12px 10px 7px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
@@ -282,7 +292,7 @@ function offerEmail(offer:NonNullable<EmailEdition["offers"]>[number],board:Emai
  const american=(value:number)=>Math.round(value>=2?(value-1)*100:-100/(value-1));
  const prices=decimal&&decimal>1?`<del style="color:#b2c4b7;font-size:12px">${formatOdds(american(decimal))}</del><br><strong style="color:#e5c78d;font-size:17px">${formatOdds(american(1+(decimal-1)*(1+offer.percent/100)))}</strong>`:"";
  const href=new URL(board.path+"/matchups?offer="+encodeURIComponent(offer.slot),board.origin).href;
- return `<a href="${escape(href)}" aria-label="${escape("View "+offer.title)}" style="display:block;text-decoration:none;color:#f1f4ee;margin-bottom:16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#102b24" style="border:1px solid #345046;border-radius:8px"><tr><td style="padding:14px;font-size:14px;line-height:1.5;color:#f1f4ee"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td width="30" valign="top">${emailIcon("gift-gold",24,board.origin)}</td><td valign="top" style="color:#f1f4ee"><strong>${escape(offer.title)}</strong><div style="color:#e5c78d;font-size:12px">${offer.percent}% Profit Boost</div></td><td align="right" valign="top" style="padding-left:10px;white-space:nowrap">${prices}</td></tr></table>${(offer.picks??[]).map(p=>`<div style="margin-top:10px;color:#f1f4ee">${escape(p.label)} <span style="color:#b2c4b7">${formatOdds(p.odds)}</span></div>`).join("")}</td></tr></table></a>`;
+ return `<a href="${escape(href)}" aria-label="${escape("View "+offer.title)}" style="display:block;text-decoration:none;color:#f1f4ee;margin-bottom:16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#102b24" style="border:1px solid #345046;border-radius:8px"><tr><td style="padding:14px;font-size:14px;line-height:1.5;color:#f1f4ee"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td width="30" valign="top">${emailIcon("gift-gold",24,board.origin)}</td><td valign="top" style="color:#f1f4ee"><strong>${escape(offer.title)}</strong><div style="color:#e5c78d;font-size:12px">${offer.percent}% Profit Boost</div></td><td align="right" valign="top" style="padding-left:10px;white-space:nowrap">${prices}</td></tr></table>${(offer.picks??[]).map(p=>`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:12px"><tr><td valign="top" style="padding-right:16px;color:#f1f4ee">${escape(p.label)}</td><td align="right" valign="top" style="white-space:nowrap;color:#b2c4b7">${formatOdds(p.odds)}</td></tr></table>`).join("")}</td></tr></table></a>`;
 }
 function openingBalance(edition:EmailEdition){
  if(edition.balance==null)return "";
@@ -408,16 +418,9 @@ function editionSections(kind:NotificationEvent,board:EmailBoard){
  }
  const tickets=edition.tickets??[];
  if(kind==="monday_watch"){
-  const ordered=["open","won","lost","push","voided"];
-  return ordered.map(status=>{
-   const group=tickets.filter(t=>t.status.toLowerCase()===status);
-   if(!group.length)return "";
-   const remaining=group.reduce((sum,t)=>sum+t.legs.filter(l=>l.status.toLowerCase()==="open").length,0);
-   const blurb=status==="open"?`You have ${group.length} open ticket${group.length===1?"":"s"} with ${remaining} open selection${remaining===1?"":"s"}. ${group.some(t=>t.legs.some(l=>l.status.toLowerCase()==="lost"))?"A lost leg prevents a parlay win. Remaining outcomes may still need confirmation.":"The remaining selections must hit for their tickets to win. Pushes can change the return."}`:"";
-   return sectionHeading(status==="open"?"Your Open Tickets":status==="won"?"Tickets Won":status==="lost"?"Tickets Lost":"Stakes Returned")+
-    (blurb?`<p style="margin:0 0 16px;font-size:14px;line-height:1.6">${blurb}</p>`:"")+group.map(t=>renderEmailTicket(t,board)).join("");
-  }).join("")+(own&&Math.abs(Number(own[0].observed??0)-Number(own[1].observed??0))<=10?matchupEmail(own,board,quotes,"Your Matchup"):"")+
-   (edition.recommendations?.length?sectionHeading("Available Monday Markets")+edition.recommendations.map(p=>`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#102b24" style="border:1px solid #345046;border-radius:8px;margin-bottom:16px"><tr><td style="padding:14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td width="48" valign="top">${p.headshot?avatarHtml(p.label,p.headshot,36):emailIcon("user-gold",32,board.origin)}</td><td style="font-size:14px;line-height:1.5"><strong>${escape(p.label)}</strong><div style="color:#b2c4b7;margin-top:5px">${escape(capitalizeEmail(p.kind.replaceAll("_"," ")))}${p.projection!=null?" · Projected "+Number(p.projection).toFixed(1):""}</div><div style="margin-top:5px;color:#e5c78d">${formatOdds(p.odds)}</div>${p.kickoff?`<div style="color:#b2c4b7;font-size:12px;margin-top:5px">${escape(new Date(p.kickoff).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit",timeZoneName:"short"}))}</div>`:""}</td></tr></table>${emailAction("View Market",new URL(board.path+"/matchups?tab="+encodeURIComponent(p.kind==="player_h2h"?"Player Head-To-Head":"Player Points & Milestones"),board.origin).href)}</td></tr></table>`).join(""):"")+
+  const open=tickets.filter(ticket=>ticket.status.toLowerCase()==="open"&&!ticket.legs.some(leg=>leg.status.toLowerCase()==="lost"));
+  return (open.length?sectionHeading("Your Open Tickets")+open.map(ticket=>renderEmailTicket(ticket,board)).join(""):"")+(own&&Math.abs(Number(own[0].observed??0)-Number(own[1].observed??0))<=10?matchupEmail(own,board,quotes,"Your Matchup"):"")+
+   (edition.recommendations?.length?sectionHeading("Available Monday Markets")+edition.recommendations.map(p=>`<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#102b24" style="border:1px solid #345046;border-radius:8px;margin-bottom:16px"><tr><td style="padding:14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td width="64" valign="top">${p.headshot?playerHeadshot(p.label,p.headshot):emailIcon("user-gold",32,board.origin)}</td><td style="font-size:14px;line-height:1.5"><strong>${escape(p.label)}</strong><div style="color:#b2c4b7;margin-top:5px">${escape(capitalizeEmail(p.kind.replaceAll("_"," ")))}${p.projection!=null?" · Projected "+Number(p.projection).toFixed(1):""}</div><div style="margin-top:5px;color:#e5c78d">${formatOdds(p.odds)}</div>${p.kickoff?`<div style="color:#b2c4b7;font-size:12px;margin-top:5px">${escape(new Date(p.kickoff).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit",timeZoneName:"short"}))}</div>`:""}</td></tr></table>${emailAction("View Market",new URL(board.path+"/matchups?tab="+encodeURIComponent(p.kind==="player_h2h"?"Player Head-To-Head":"Player Points & Milestones"),board.origin).href)}</td></tr></table>`).join(""):"")+
    ((edition.offers??[]).length?sectionHeading("Monday Offers")+(edition.offers??[]).slice(0,2).map(o=>offerEmail(o,board)).join(""):"");
  }
  if(kind==="recap"){
@@ -498,7 +501,7 @@ export function renderNotificationEmail(kind:NotificationEvent,withDetails:boole
   action:event.action,href,rows:board?.edition?[]:rows,
   sections:withDetails&&board?editionSections(kind,board):"",
   sectionText:withDetails&&board?.edition?[
-   ...(board.edition.tickets??[]).map(t=>`Ticket ${t.id.slice(0,8)} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}\nView Your Bet: ${new URL(board.path+'/my-bets?ticket='+encodeURIComponent(t.id),board.origin).href}`),
+   ...(board.edition.tickets??[]).filter(t=>kind!=="monday_watch"||(t.status.toLowerCase()==="open"&&!t.legs.some(l=>l.status.toLowerCase()==="lost"))).map(t=>`Ticket ${t.id.slice(0,8)} · ${t.status} · Stake ${credits(t.stake)}\n${t.legs.map(l=>emailLegText(l)).join("\n")}\nView Your Bet: ${new URL(board.path+'/my-bets?ticket='+encodeURIComponent(t.id),board.origin).href}`),
    ...(board.edition.offers??[]).map(o=>o.title+" · "+o.percent+"% Profit Boost\n"+(o.picks??[]).map(p=>p.label+" · "+formatOdds(p.odds)).join("\n")+"\n"+new URL(board.path+"/matchups?offer="+encodeURIComponent(o.slot),board.origin).href),
    ...(board.edition.rewards??[]).map(r=>r.label+" · "+r.percent+"% Profit Boost"),
    ...(kind==="opening"||kind==="monday_watch"?(board.matchups??[]).filter(pair=>pair.some(t=>t.id===board.team?.id)||(board.edition?.quotes??[]).some(q=>q.featured&&q.matchup===String(pair[0].matchupId))).map(pair=>pair.map(t=>t.name+(kind==="opening"?" · Projected "+Number(t.pregameProjection??t.projection??0).toFixed(1):" · Score "+Number(t.observed??0).toFixed(1))).join(" vs. ")+"\n"+(board.edition?.quotes??[]).filter(q=>q.matchup===String(pair[0].matchupId)).map(q=>(q.label??q.kind)+" · "+quotedOdds(q)).join("\n")):[]),

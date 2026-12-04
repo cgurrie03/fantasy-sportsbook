@@ -405,6 +405,13 @@ export default function App() {
     function openDeepLink(){
       if(currentRoute()!=="matchups")return;
       const query=routeQuery();
+      for(const name of ["guide","feedback"]){
+        if(query.get(name)==="1"){
+          setModal(name);query.delete(name);
+          history.replaceState({},"",location.pathname+(query.size?"?"+query:""));
+          return;
+        }
+      }
       const slot=query.get("offer");
       if(slot||query.get("boosts")==="1"){
         setModal(slot?"weekly-offer:"+slot:"rewards");

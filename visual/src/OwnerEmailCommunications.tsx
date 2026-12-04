@@ -4,7 +4,6 @@ import {isDevelopment} from "./environment";
 import {Badge} from "./ui";
 import {routeUrl} from "./routing";
 import {createEmailBoard,emailTypeLabels,renderAccountEmail,renderNotificationEmail,renderSignInPrototype,renderLeagueInvitation,type NotificationEvent,type EmailType,type EmailTicket} from "../server/notification-templates";
-import {isSwitchableEmail,readerDropdown,renderLeagueReport,renderLeagueSwitcherEmail,type LeagueEmail} from "../server/email-switcher";
 import {SIGN_IN_LINK_MINUTES} from "../../api/_lib/auth-policy";
 import {emailLabels,type EmailKind} from "../../api/_lib/email-templates";
 
@@ -49,8 +48,6 @@ export function OwnerEmailCommunications(){
  const [members,setMembers]=useState<Member[]>([]);
  const [template,setTemplate]=useState("settled");
  const detailed=true;
- const [switcherPreview,setSwitcherPreview]=useState(false);
- const [previewLeague,setPreviewLeague]=useState("primary");
  const [logs,setLogs]=useState<Log[]>([]);
  const [capture,setCapture]=useState<{subject:string;html:string}|null>(null);
  const [status,setStatus]=useState("");
@@ -147,30 +144,10 @@ export function OwnerEmailCommunications(){
  const account=template==="confirmation"||template==="attention"?renderAccountEmail(template,identityOnly,
   {"Issue":"The result evidence is incomplete for this ticket.","Ticket":"preview-ticket","Operation":"Settlement Review"},
   template==="confirmation"?sampleTicket:undefined):null;
- const notification=prototype||account?null:renderNotificationEmail(kind,detailed,exampleDetails[kind]??{Week:"10"},location.origin,path,leagueName,board);
+ const notification=prototype||account?null:renderNotificationEmail(kind,detailed,{...exampleDetails[kind],Week:String(current?active.book.board.market_week:10)},location.origin,path,leagueName,board);
  const rendered=prototype??account??notification!;
- const row:LeagueEmail={id:leagueId||"00000000-0000-4000-8000-000000000001",name:leagueName,path,week:10,details:detailed,teamId:board.team?.id,
-  payload:{teams:board.teams,leagueAvatar:board.leagueAvatar,leagueName},edition:board.edition};
- const sample=JSON.parse(JSON.stringify(row).replaceAll(selectedTeam,"Seaside Sharks").replaceAll(opponent,"Copper Owls")) as LeagueEmail;
- sample.id="00000000-0000-4000-8000-000000000002";sample.name="Harbor League (Sample)";sample.path="/sample-league";
- sample.edition={...sample.edition,balance:82,claim:50};
- const previewRows=[row,sample];
- const selectedRow=previewRows.find(row=>row.id===previewLeague)??row;
- const switchable=isSwitchableEmail(template);
- const switching=switchable&&switcherPreview;
- const switched=switching?renderLeagueReport(selectedRow,template,location.origin):null;
- const html=switching?readerDropdown(switched!.html,previewRows,selectedRow.id):switchable?renderLeagueSwitcherEmail(previewRows,template,location.origin,row.id).html:rendered.html;
- const subject=switched?.subject??rendered.subject;
- function previewLoaded(event:SyntheticEvent<HTMLIFrameElement>){
-  fitPreview(event);
-  event.currentTarget.contentDocument?.querySelector<HTMLSelectElement>("#league-focus")?.addEventListener("change",event=>setPreviewLeague((event.target as HTMLSelectElement).value));
- }
- function downloadAmp(){
-  if(!isSwitchableEmail(template))return;
-  const message=renderLeagueSwitcherEmail(previewRows,template,location.origin,row.id);
-  const url=URL.createObjectURL(new Blob([message.amp],{type:"text/html"}));
-  const a=document.createElement("a");a.href=url;a.download="boff-"+template+"-amp.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
- }
+ const html=rendered.html;
+ const subject=rendered.subject;
  return <div className="owner-communications">
   <section className="panel form-panel">
    <h2>Email Templates</h2>
@@ -178,20 +155,15 @@ export function OwnerEmailCommunications(){
     <label>Email Type<select aria-label="Email Type" value={template} onChange={e=>setTemplate(e.target.value)}>
      {Object.entries(emailTypeLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>
-    {switchable&&<><div className="segmented" role="group" aria-label="League Switching Preview">
-     <button type="button" className={!switcherPreview?"active":""} onClick={()=>setSwitcherPreview(false)}>Standard Email</button>
-     <button type="button" className={switcherPreview?"active":""} onClick={()=>setSwitcherPreview(true)}>League Switcher</button>
-    </div><button className="button secondary" onClick={downloadAmp}>Download AMP Template</button></>}
    </div>
-   {switchable&&<p className="field-note">League Switcher demonstrates two sample league reports. Standard Email opens the secure web reader from its league header. In-email switching requires a supported inbox and approved sender.</p>}
    <div className="owner-email-preview">
     <div className="owner-email-envelope"><small>Subject</small><strong>{subject}</strong><Badge>Sample Data</Badge></div>
-    <iframe title="Email Template Preview" className="owner-email-frame" sandbox="allow-same-origin" srcDoc={html} onLoad={previewLoaded}/>
+    <iframe title="Email Template Preview" className="owner-email-frame" sandbox="allow-same-origin" srcDoc={html} onLoad={fitPreview}/>
    </div>
   </section>
   <section className="panel form-panel">
    <div className="split"><h2>Email Sending Log</h2><button className="button secondary" disabled={loading||!leagueId} onClick={()=>setRefresh(value=>value+1)}>Refresh Log</button></div>
-   <p className="field-note">{isDevelopment ? "Development captures messages for preview." : "Delivery history for this league. Production delivery is subject to the active release controls."} Queued messages are awaiting the mail worker.</p>
+   <p className="field-note">{isDevelopment ? "Development captures messages for preview." : "Delivery history from the active communications system."} Queued messages are awaiting the mail worker. Older queue records are marked Legacy.</p>
    <div className="owner-email-toolbar owner-email-filters">
     <label>League<select aria-label="League" value={leagueId} onChange={e=>{setMember("");setMembers([]);setLeagueId(e.target.value);}}>
      {leagues.map(league=><option key={league.id} value={league.id}>{league.name} · {league.season}</option>)}
@@ -211,7 +183,7 @@ export function OwnerEmailCommunications(){
      <th>Time</th><th>Email</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Details</th>
     </tr></thead><tbody>{logs.map(log=><tr key={log.source+log.id}>
      <td>{new Date(log.time).toLocaleString()}</td><td><strong>{titleCase(emailTypeLabels[log.kind as EmailType]??emailLabels[log.kind as EmailKind]??log.kind)}</strong>
-     {log.subject&&<small>{log.subject}</small>}</td>
+     {log.subject&&<small>{log.subject}</small>}{log.source==='outbox'&&<small>Legacy Queue</small>}</td>
      <td>{log.recipient??"—"}</td><td><Badge tone={log.status==="failed"?"red":log.status==="sent"||log.status==="captured"?"green":undefined}>{statusLabels[log.status]??titleCase(log.status)}</Badge></td><td>{log.attempts}</td>
      <td>{log.error??(log.hasPreview?<button className="text-button" onClick={()=>void openCapture(log)}>View Email</button>:"—")}</td>
     </tr>)}</tbody></table></div>}

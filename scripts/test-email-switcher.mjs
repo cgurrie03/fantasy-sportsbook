@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import validator from 'amphtml-validator';
 import nodemailer from 'nodemailer';
-import {renderLeagueSwitcherEmail,readerDropdown,renderLeagueReport,switchableEmailKinds} from '../visual/server/email-switcher.ts';
+import {renderLeagueSwitcherEmail,renderSingleLeagueEmail,readerDropdown,renderLeagueReport,switchableEmailKinds} from '../visual/server/email-switcher.ts';
 
 const origin='https://dev.sportsbook.coopergurrie.com';
 const first={id:'11111111-1111-4111-8111-111111111111',name:'goldy plays pretend with men',path:'/123',week:10,details:true,teamId:'a',
@@ -16,11 +16,16 @@ for(const kind of switchableEmailKinds)for(const details of [false,true]){
  const result=ampValidator.validateString(message.amp,'AMP4EMAIL');
  assert.equal(result.status,'PASS',JSON.stringify(result.errors));
  assert.ok(message.html.includes('Harbor League'),'HTML contains every authorized league report');
- assert.ok(message.html.includes('/communications?kind='+kind));
+ assert.ok(message.html.includes('/123/matchups'));
+ const active=renderSingleLeagueEmail(rows,kind,origin,first.id);
+ assert(!active.html.includes('Harbor League'));
+ assert(!active.html.includes('▾'));
+ assert(!('amp' in active));
+ assert.equal(active.leagues.length,1);
  assert.equal((message.amp.match(/<section/g)||[]).length,2);
  assert.ok(message.amp.includes("focus.league != '1'"));
  assert.ok(message.amp.includes('AMP.setState({focus:{league:event.targetOption,menu:false}})'));
- assert.ok(message.amp.includes('amp-img'));
+ assert.ok(!message.amp.includes('<img '),'Deferred AMP output uses valid AMP image elements');
  assert.ok(Buffer.byteLength(message.amp)<200000);
  if(kind==='opening'&&details){
   await fs.writeFile('work/email-switcher.amp.html',message.amp);
