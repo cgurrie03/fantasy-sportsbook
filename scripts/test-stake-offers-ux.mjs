@@ -107,9 +107,21 @@ try{
  await page.evaluate(()=>{window.fixtureHidden=false;document.dispatchEvent(new Event('visibilitychange'));});
  await page.clock.runFor(10100);assert((await active()).startsWith('Show Offer 2:'));
  await page.screenshot({path:path.join(output,'offers-desktop.png')});
+ await page.evaluate(()=>window.__offerCount(3));await page.clock.runFor(100);
+ assert.equal(await page.locator('.weekly-offer-controls').count(),0,'All three visible offers remain static');
+ assert.equal((await visible()).length,3);const staticThree=await trackX();await page.clock.runFor(30000);assert.equal(await trackX(),staticThree);
  await page.evaluate(()=>window.__offerCount(2));await page.clock.runFor(100);
- assert.equal((await visible()).length,2);await page.clock.runFor(10100);assert((await active()).startsWith('Show Offer 2:'));
- assert.equal(new Set(await visible()).size,2,'Two-offer loops do not repeat a card in the same viewport');
+ assert.equal((await visible()).length,2);assert.equal(await page.locator('.weekly-offer-controls').count(),0);
+ const staticTwo=await trackX();await page.clock.runFor(30000);assert.equal(await trackX(),staticTwo,'Two visible offers do not auto-rotate');
+ assert.equal(await page.locator('.weekly-offer-summary').count(),2,'Static offers do not render loop copies');
+ // A narrow desktop content area shows one card: rotation is required there too.
+ await page.locator('main').evaluate(element=>{element.style.width='500px';});await page.waitForTimeout(350);await page.clock.runFor(100);
+ assert.equal((await visible()).length,1);assert.equal(await page.locator('.weekly-offer-controls').count(),1);
+ await page.clock.runFor(10100);assert((await active()).startsWith('Show Offer 2:'));
+ // Expanding back to two visible cards stops and resets to the natural order.
+ await page.locator('main').evaluate(element=>{element.style.width='1200px';});await page.waitForTimeout(350);await page.clock.runFor(100);
+ assert.equal(await page.locator('.weekly-offer-controls').count(),0);assert.equal((await visible())[0],'Sunday Spotlight');
+ await page.clock.runFor(30000);assert.equal(await trackX(),0);
  await page.evaluate(()=>window.__offerCount(1));await page.clock.runFor(100);
  assert.equal(await page.locator('.weekly-offer-controls').count(),0);assert.equal((await visible()).length,1);
  await page.evaluate(()=>window.__offerCount(0));assert.equal(await page.locator('.weekly-offer-carousel').count(),0);
@@ -121,6 +133,11 @@ try{
   await mobile.getByRole('button',{name:'View Details: Four Corners',exact:true}).tap();assert.equal(await mobile.evaluate(()=>document.body.dataset.selectedOffer),'offer-3');
   if(motion==='reduce'){assert.equal(await mobile.getByRole('button',{name:'Start Offer Rotation',exact:true}).count(),1);await mobile.clock.runFor(20000);assert.equal(await mobile.locator('[aria-current="true"]').getAttribute('aria-label'),'Show Offer 3: Four Corners');}
   else {await mobile.clock.runFor(10100);assert.equal(await mobile.locator('[aria-current="true"]').getAttribute('aria-label'),'Show Offer 4: Ten-Point Spotlight','Rotation continues after touch navigation');}
+  await mobile.evaluate(()=>window.__offerCount(2));await mobile.clock.runFor(100);
+  assert.equal(await mobile.locator('.weekly-offer-summary[aria-hidden="false"]').count(),1);assert.equal(await mobile.locator('.weekly-offer-controls').count(),1,'Two offers still need mobile navigation');
+  if(motion!=='reduce'){await mobile.clock.runFor(10100);assert((await mobile.locator('[aria-current="true"]').getAttribute('aria-label')).startsWith('Show Offer 2:'),'Two offers rotate when mobile shows only one');}
+  await mobile.evaluate(()=>window.__offerCount(1));await mobile.clock.runFor(100);
+  assert.equal(await mobile.locator('.weekly-offer-controls').count(),0,'One mobile offer stays static');
   assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Offer page overflow at '+width);
   await mobile.screenshot({path:path.join(output,'offers-'+width+'.png')});await mobile.close();
  }

@@ -44,10 +44,12 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:{offers:SummaryOffer[];onO
   const resetFrame=useRef(0);
   const touch=useRef<{x:number;y:number}|null>(null);
   const active=count?((position-count)%count+count)%count:0;
-  const stopped=paused||hovered||focused||hidden;
+  const overflowing=step>0&&count>visible;
+  const stopped=paused||hovered||focused||hidden||!overflowing;
   const restart=useCallback(()=>{elapsed.current=0;timer.current?.style.setProperty('stroke-dashoffset','1');},[]);
   const advance=useCallback((direction:number)=>setPosition(value=>reduced||!animate?count+((value-count+direction)%count+count)%count:value+direction),[reduced,animate,count]);
   const showOffer=(index:number)=>{
+    if(!overflowing)return;
     restart();
     setPosition(value=>{
       const current=((value-count)%count+count)%count;
@@ -62,13 +64,16 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:{offers:SummaryOffer[];onO
       if(!card||!track.current||!viewport.current)return;
       const gap=parseFloat(getComputedStyle(track.current).columnGap)||0;
       const width=card.getBoundingClientRect().width+gap;
-      setStep(width);setVisible(Math.max(1,Math.min(count,Math.round((viewport.current.clientWidth+gap)/width))));
+      const slots=Math.max(1,Math.min(count,Math.round((viewport.current.clientWidth+gap)/width)));
+      setStep(width);setVisible(slots);
+      if(slots>=count)setPosition(count);
     };
+    measure();
     const observer=new ResizeObserver(measure);observer.observe(viewport.current);
     frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>setAnimate(true));});
     return()=>{observer.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(resetFrame.current);};
   },[count]);
-  useEffect(()=>{restart();},[active,restart]);
+  useEffect(()=>{restart();},[active,overflowing,restart]);
   useEffect(()=>{
     const update=()=>setHidden(document.hidden);
     document.addEventListener('visibilitychange',update);
@@ -92,26 +97,26 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:{offers:SummaryOffer[];onO
     frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
   },[position,count,stopped,advance]);
   const finishLoop=()=>{
-    if(!count||position>=count&&position<count*2)return;
+    if(!overflowing||!count||position>=count&&position<count*2)return;
     setAnimate(false);setPosition(count+active);
     resetFrame.current=requestAnimationFrame(()=>{resetFrame.current=requestAnimationFrame(()=>setAnimate(true));});
   };
   if (!count) return null;
-  const copies=count>1?[...ordered,...ordered,...ordered]:ordered;
+  const copies=overflowing?[...ordered,...ordered,...ordered]:ordered;
   return <section className="weekly-offer-carousel" aria-label="Weekly Offers" aria-roledescription="carousel"
     style={{'--offer-count':Math.min(3,count)} as CSSProperties}
     onPointerEnter={event=>{if(event.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>setHovered(false)}
     onFocusCapture={event=>setFocused(event.target.matches(':focus-visible'))} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setFocused(false);}}>
    <div className="weekly-offer-summaries" ref={viewport}
     onTouchStart={event=>{touch.current={x:event.changedTouches[0].clientX,y:event.changedTouches[0].clientY};}}
-    onTouchEnd={event=>{const start=touch.current;touch.current=null;if(!start||count<2)return;
+    onTouchEnd={event=>{const start=touch.current;touch.current=null;if(!start||!overflowing)return;
       const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;
       if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){restart();advance(dx<0?1:-1);}
     }}>
-    <div className="weekly-offer-track" ref={track} style={{transform:`translateX(-${count>1?position*step:0}px)`,transition:animate?'transform 250ms cubic-bezier(.22,1,.36,1)':'none'}}
+    <div className="weekly-offer-track" ref={track} style={{transform:`translateX(-${overflowing?position*step:0}px)`,transition:animate&&overflowing?'transform 250ms cubic-bezier(.22,1,.36,1)':'none'}}
      onTransitionEnd={event=>{if(event.target===track.current)finishLoop();}}>
     {copies.map((offer,index)=>{
-      const showing=count===1||index>=position&&index<position+visible;
+      const showing=!overflowing||index>=position&&index<position+visible;
       return <article className="weekly-offer-summary" key={offer.slot+':'+index} inert={!showing} aria-hidden={!showing}
         aria-label={`${index%count+1} of ${count}: ${offer.title}`} aria-roledescription="slide">
         <div className="offer-summary-copy"><strong>{offer.title}</strong>
@@ -124,7 +129,7 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:{offers:SummaryOffer[];onO
     })}
     </div>
    </div>
-   {count>1&&<div className="carousel-controls weekly-offer-controls">
+   {overflowing&&<div className="carousel-controls weekly-offer-controls">
     <button type="button" className="carousel-pause" aria-label={paused?'Start Offer Rotation':'Pause Offer Rotation'} onClick={()=>setPaused(value=>!value)}>
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
         {paused?<path d="m5 3 7 5-7 5Z"/>:<path d="M5 3v10M11 3v10"/>}
