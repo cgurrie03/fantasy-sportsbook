@@ -23,9 +23,14 @@ assert(shared('Player 10+').includes('Jacory Croskey-Merritt 10+ · +150'));
 assert(shared('Teams Beating Projection').includes('Over 6.5 Teams · Beating Projection · +150'));
 assert(shared('Make Playoffs').includes('The 20 Year Rebuild · Make Playoffs · +200'));
 assert(shared('Championship Winner').includes('The 20 Year Rebuild · Championship Winner · +200'));
+assert(shared('RBs').includes('The 20 Year Rebuild · RBs · +120'));
+for(const position of ['QBs','RBs','WRs','TEs','Ks','DEFs']){
+ const sample={...total,picks:[{...total.picks[0],family:'position_group',label:'The 20 Year Rebuild · Starting '+position}]};
+ assert(ticketShareText(sample,shareContext).includes('The 20 Year Rebuild · '+position+' · -110'));
+}
 for(const sample of sharedBetSamples){
  const text=ticketShareText(sample.ticket,shareContext);
- for(const removed of ['Player Head-to-Head','Player Points','Player Milestone','Fantasy Points','Team Total','Make / Miss Playoffs','League Champion'])assert(!text.includes(removed),sample.name+' removes '+removed);
+ for(const removed of ['Player Head-to-Head','Player Points','Player Milestone','Fantasy Points','Team Total','Make / Miss Playoffs','League Champion','Starting RBs','Position Group'])assert(!text.includes(removed),sample.name+' removes '+removed);
 }
 const archived={...total,picks:total.picks.map(pick=>({...pick,matchupLabel:undefined,matchupId:undefined}))};
 assert(ticketShareText(archived,shareContext).includes('The 20 Year Rebuild vs. Kyle Monangai'));
