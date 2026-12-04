@@ -31,9 +31,9 @@ function RewardFixture(){
  return <main style={{padding:20,maxWidth:1000,margin:'auto'}}><h1>Reward Offers</h1>
   <WeeklyOfferCards rewards={available} offers={offers} onRewards={()=>setDetails(true)} onOffer={()=>{}}/>
   {details&&<section aria-label="Fantasy Reward Details"><RewardCards rewards={available} selectedId={chosen.slice(7)} select={id=>{setChosen('reward:'+id);setDetails(false);}}/></section>}
-  <div className="slip-stake" style={{maxWidth:320,margin:'20px auto',border:'1px solid var(--line)'}}><div className="stake-heading"><label htmlFor="fixture-stake">Stake</label>
+  <div className="slip-panel" style={{maxWidth:320,margin:'20px auto',position:'relative'}}><div className="slip-stake"><div className="stake-heading"><label htmlFor="fixture-stake">Stake</label>
    <BoostPicker choices={choices} selectedId={chosen} appliedPercent={choices.find(choice=>choice.id===chosen)?.percent??0} busy={false} onSelect={async id=>{setChosen(id);return true;}}/>
-  </div><div className="stake-input"><input id="fixture-stake" aria-label="Stake"/><span>credits</span></div><div style={{height:300}}/></div>
+  </div><div className="stake-input"><input id="fixture-stake" aria-label="Stake"/><span>credits</span></div><button type="button" className="button primary full" style={{marginTop:15}}>Review Bet</button></div></div>
  </main>;
 }
 if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/matchups');

@@ -152,6 +152,8 @@ try{
   await toggle.click();await rewardPage.getByRole('button',{name:/Sunday Spotlight.*3-Leg Offer/}).click();
   assert((await toggle.getAttribute('aria-label')).includes('25% applied'));
   await toggle.click();await rewardPage.waitForTimeout(250);
+  const pickerBounds=await rewardPage.locator('.boost-options').boundingBox(),panelBounds=await rewardPage.locator('.slip-panel').boundingBox();
+  assert(pickerBounds.y+pickerBounds.height<=panelBounds.y+panelBounds.height,'Boost actions fit inside the clipped bet-slip panel');
   await rewardPage.screenshot({path:path.join(output,'boost-picker-'+width+'.png')});
   await rewardPage.getByRole('button',{name:'Remove Boost',exact:true}).click();
   await toggle.click();await toggle.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
