@@ -144,7 +144,7 @@ export function OwnerEmailCommunications(){
  const account=template==="confirmation"||template==="attention"?renderAccountEmail(template,identityOnly,
   {"Issue":"The result evidence is incomplete for this ticket.","Ticket":"preview-ticket","Operation":"Settlement Review"},
   template==="confirmation"?sampleTicket:undefined):null;
- const notification=prototype||account?null:renderNotificationEmail(kind,detailed,{...exampleDetails[kind],Week:String(current?active.book.board.market_week:10)},location.origin,path,leagueName,board);
+ const notification=prototype||account?null:renderNotificationEmail(kind,detailed,{...exampleDetails[kind],Week:String(current?(active?.board?.market_week??10):10)},location.origin,path,leagueName,board);
  const rendered=prototype??account??notification!;
  const html=rendered.html;
  const subject=rendered.subject;
