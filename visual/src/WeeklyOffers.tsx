@@ -229,15 +229,15 @@ export function WeeklyOfferDetails({offer,onOffer,selected=[],now}:{offer:Weekly
         <strong>{price(american(1 + (offer.base - 1) * (1 + offer.percent / 100)))}</strong>
       </div>}
     </div>
+    {reason&&<p className="weekly-offer-qualification" role="status">{reason}</p>}
     <div className="offer-inline-bottom">
       <div>
         {!offer.picks.length&&<small className="offer-player-context">4+ pre-game Player Head-to-Head picks · One per fantasy matchup</small>}
         <time className="offer-expiry" dateTime={offer.deadline}>Closes {deadlineLabel(offer.deadline)}</time>
       </div>
       <button className="button primary" disabled={offer.used} onClick={() => onOffer(offer.slot)}>
-        {offer.used ? "Used" : offer.base ? "Add To Slip" : offer.claimed ? "Use Claimed Boost" : "Claim Boost"}
+        {offer.used ? "Used" : offer.base ? "Add To Slip" : offer.claimed ? !selected.length||reason?'Choose Picks':'Use Claimed Boost' : "Claim Boost"}
       </button>
     </div>
-    {reason&&<p className="weekly-offer-qualification" role="status">{reason}</p>}
   </div>;
 }
