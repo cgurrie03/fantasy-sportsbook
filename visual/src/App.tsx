@@ -10,6 +10,7 @@ import { BalanceHistory, userBalance } from "./BalanceHistory";
 import { TicketProgress } from "./TicketProgress";
 import { RewardCards, rewardReason, type EarnedReward } from "./RewardOffers";
 import {BoostPicker,type BoostChoice} from './BoostPicker';
+import {ticketShareText} from './ticketShareText';
 import {availableRewards,offerFitsSlip,offerEligibilityReason,selectionsAllowBoost} from './boostEligibility';
 import { WeeklyOfferDetails, type WeeklyOffer } from "./WeeklyOffers";
 import {StreakBadge,bettingStreak,earnedRewardLabel} from './BettingStreak';
@@ -607,17 +608,10 @@ export default function App() {
       try{const next=await bookRequest();(window as any).__boffLive=next;const changes=selected.flatMap(p=>{const after=currentPick(p,next);return after&&(after.odds!==p.odds||after.decimalOdds!==p.decimalOdds||after.line!==p.line)?[{before:p,after}]:[]});setUpdates(changes);if(!changes.length&&/changed/i.test(message))setToast("Prices Refreshed. Review Your Slip And Place Again.");}catch{}
     }finally{placeInFlight.current = false;setPlacing(false);}
   }
-  const statusEmoji: Record<string, string> = { Won: "✅", Lost: "❌", Push: "🟠", Open: "⏳", Voided: "⚪" };
   const shareText = ticket
-    ? [
-        `${ticket.participant || live()?.user.name || profileTeam.manager}'s boff ${ticket.picks.length > 1 ? "Parlay" : "Single Bet"}`,
-        `${ticket.picks.length > 1 ? ticket.picks.length + "-Leg Parlay · " : ""}${price(ticket.odds)} · ${ticket.status}`,
-        ...ticket.picks.map((pick) => {
-          const status = pick.result?.status || "Open";
-          return `${statusEmoji[status] ?? "⏳"} ${pick.label.replace(/\b(over|under|moneyline|spread|total)\b/gi, (word) => word[0].toUpperCase() + word.slice(1).toLowerCase())} · ${price(pick.odds)}`;
-        }),
-        ...(live() && sharedTicketPath(ticket.id) ? [location.origin + sharedTicketPath(ticket.id)] : []),
-      ].join("\n")
+    ? ticketShareText(ticket,{fallbackParticipant:live()?.user.name||profileTeam.manager,
+        matchups:matchups.map(match=>({id:match.id,label:`${match.away.name} vs. ${match.home.name}`})),teams,
+        url:live()&&sharedTicketPath(ticket.id)?location.origin+sharedTicketPath(ticket.id):undefined})
     : "";
   async function copyTicket() {
     try {

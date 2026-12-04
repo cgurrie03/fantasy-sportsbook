@@ -134,6 +134,25 @@ try{
  await leagueTabs.getByRole('tab',{name:'Sleeper Standings',exact:true}).click();
  assert.equal(await leagueTabs.getByRole('tab',{name:'Sleeper Standings',exact:true}).getAttribute('aria-selected'),'true');
  await standings.close();
+ for(const width of [1440,390]){
+  const sharePage=await browser.newPage({viewport:{width,height:950},hasTouch:width<760});
+  await sharePage.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  await sharePage.addInitScript(()=>{
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.fixtureCopied=text;}}});
+   Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.fixtureShared=data;}});
+  });
+  await sharePage.goto(origin+'/test-results/stake-offers-review.html?share=1');
+  await sharePage.getByRole('button',{name:'Share Ticket',exact:true}).click();
+  const dialog=sharePage.locator('dialog[open]');
+  const sms=await dialog.getByRole('link',{name:'Text',exact:true}).getAttribute('href');
+  const message=decodeURIComponent(sms.slice(sms.indexOf('body=')+5));
+  assert(message.includes('The 20 Year Rebuild vs. Kyle Monangai\n⏳ Over 275.5 · Matchup Total · -110'));
+  await dialog.getByRole('button',{name:'Copy',exact:true}).click();
+  assert.equal(await sharePage.evaluate(()=>window.fixtureCopied),message);
+  await dialog.getByRole('button',{name:'More',exact:true}).click();
+  assert.equal(await sharePage.evaluate(()=>window.fixtureShared.text),message);
+  await sharePage.close();
+ }
  for(const width of [1440,390,320]){
   const rewardPage=await browser.newPage({viewport:{width,height:950},hasTouch:width<760});
   rewardPage.on('pageerror',error=>errors.push(error.message));

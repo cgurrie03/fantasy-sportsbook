@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from '/src/App';
 import {WeeklyOfferCards,WeeklyOfferDetails} from '/src/WeeklyOffers';
 import {LeaguePage} from '/src/AccountPages';
+import {exampleTickets} from '/src/model';
 import {BoostPicker} from '/src/BoostPicker';
 import {RewardCards,rewardReason} from '/src/RewardOffers';
 import {availableRewards,offerFitsSlip,selectionsAllowBoost} from '/src/boostEligibility';
@@ -40,5 +41,6 @@ function QualificationFixture(){
  const picks:any[]=['Brock Purdy','Jacory Croskey-Merritt','Harold Fannin Jr.','Bucky Irving'].map((label,index)=>({id:'duel'+index,label,kind:'weekly',family:'player_h2h',odds:100,matchupId:'same'}));
  return <main style={{padding:20,maxWidth:560,margin:'auto'}}><h1>Four Corners</h1><WeeklyOfferDetails offer={{...offers[2],claimed:true,picks:[]}} selected={picks} now={Date.parse('2026-12-03')} onOffer={()=>{}}/></main>;
 }
-if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/matchups');
+if(query.has('share'))exampleTickets.splice(0,exampleTickets.length,{id:'share-sample',label:'Single',stake:10,odds:-110,status:'Open',participant:'Cooper Gurrie',created:'Sample',season:'2026',week:13,picks:[{id:'share-total',label:'Over 275.5',detail:'Matchup Total',family:'match_total',kind:'weekly',odds:-110,group:'sample-game',matchupLabel:'The 20 Year Rebuild vs. Kyle Monangai'}]});
+if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/'+(query.has('share')?'all-bets':'matchups'));
 createRoot(document.getElementById('root')!).render(query.has('qualification')?<QualificationFixture/>:query.has('rewards')?<RewardFixture/>:query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);
