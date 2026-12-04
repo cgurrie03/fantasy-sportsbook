@@ -14,10 +14,9 @@ export function BoostPicker({choices,selectedId,appliedPercent,busy,onSelect}:{c
     return()=>{document.removeEventListener('pointerdown',outside);element?.removeEventListener('keydown',escape);};
   },[open]);
   return <div className="stake-boost-picker" ref={root}>
-    <button ref={trigger} type="button" className={'boost-count '+(selectedId?'has-boost':'')} aria-label={`${choices.length} boosts available${appliedPercent?`, ${appliedPercent}% applied`:''}`} aria-expanded={open} aria-controls={id} disabled={busy} onClick={()=>setOpen(value=>!value)}>
-      <Icon name="gift" size={15}/><b>{choices.length}</b>
+    <button ref={trigger} type="button" className={'boost-count '+(selectedId?'has-boost':'')} aria-label={`${choices.length} boosts available${appliedPercent?`, ${appliedPercent}% applied`:''}`} title={`${choices.length} boosts available${appliedPercent?` · ${appliedPercent}% applied`:''}`} aria-expanded={open} aria-controls={id} disabled={busy} onClick={()=>setOpen(value=>!value)}>
+      <Icon name="gift" size={17}/>
     </button>
-    <span className="stake-boost-caption">{selectedId&&appliedPercent?`${appliedPercent}% Boost Applied`:'Available Boosts'}</span>
     <div className={'boost-dropdown '+(open?'is-open':'')} inert={!open} aria-hidden={!open}>
       <div><section id={id} className="boost-options" aria-label="Available Profit Boosts">
         <strong>Profit Boosts</strong>

@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {stripVTControlCharacters} from 'node:util';
 import {chromium} from 'playwright';
 import {streakBreakerExplanation} from '../visual/src/streakBreakerExplanation.ts';
-import {availableRewards,offerFitsSlip} from '../visual/src/boostEligibility.ts';
+import {availableRewards,offerFitsSlip,offerEligibilityReason} from '../visual/src/boostEligibility.ts';
 const boostNow=Date.parse('2026-12-03T12:00:00Z'),boostPick={id:'p1',kind:'weekly',family:'moneyline',odds:-110,matchupId:'1'};
 const boostOffer={slot:'offer',used:false,claimed:false,deadline:'2026-12-04',base:2,percent:25,picks:[{id:'p1'}]};
 assert(offerFitsSlip(boostOffer,[boostPick],boostNow));
@@ -17,6 +17,9 @@ const duelQuotes=duels.map(pick=>({id:pick.id,metadata:{live:false,cutoff:'2026-
 assert(offerFitsSlip({...boostOffer,base:null},duels,boostNow,duelQuotes));
 assert(!offerFitsSlip({...boostOffer,base:null},duels,boostNow,duelQuotes.map(quote=>({...quote,metadata:{...quote.metadata,live:true}}))));
 assert(!offerFitsSlip({...boostOffer,base:null},duels.map(pick=>({...pick,matchupId:'same'})),boostNow,duelQuotes));
+assert.equal(offerEligibilityReason({...boostOffer,base:null},duels.map(pick=>({...pick,matchupId:'same'})),boostNow,duelQuotes),'Use one player duel per fantasy matchup. Your 4 picks cover 1 matchup.');
+assert.match(offerEligibilityReason({...boostOffer,base:null},duels.slice(0,3),boostNow,duelQuotes),/Add 1 more/);
+assert.equal(offerEligibilityReason({...boostOffer,base:null},duels,boostNow,duelQuotes),'');
 const streakTeams=[{id:'kirko',name:'KirkOOO',roster_id:5,streak:'4W'},{id:'diablo',name:'Diabloo',roster_id:8,streak:'5W'}];
 assert.equal(streakBreakerExplanation(streakTeams,['kirko'],[]),'Diabloo entered this week with 5 consecutive wins.');
 assert.equal(streakBreakerExplanation([...streakTeams].reverse(),['kirko'],[]),'Diabloo entered this week with 5 consecutive wins.');
@@ -143,6 +146,9 @@ try{
   assert.equal(await details.locator('.earned-reward-card').count(),2);
   await details.getByRole('button',{name:'Claim Boost',exact:true}).first().click();
   const toggle=rewardPage.locator('.boost-count');
+  assert.equal((await toggle.textContent()).trim(),'','Only the boost icon is visible');
+  const toggleBox=await toggle.boundingBox(),headingBox=await rewardPage.locator('.stake-heading').boundingBox();
+  assert(Math.abs(toggleBox.x+toggleBox.width-headingBox.x-headingBox.width)<2,'Boost icon aligns with the right edge of stake entry');
   assert((await toggle.getAttribute('aria-label')).includes('25% applied'));
   await toggle.click();await rewardPage.waitForTimeout(250);
   assert.equal(await rewardPage.getByRole('region',{name:'Available Profit Boosts'}).getByRole('button',{name:/Scorer/}).getAttribute('aria-pressed'),'true');
@@ -168,6 +174,10 @@ try{
   await rewardPage.getByRole('button',{name:'0 boosts available',exact:true}).waitFor();
   assert((await toggle.getAttribute('aria-label')).startsWith('0 boosts'));
   assert(await rewardPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Reward/boost layout overflow at '+width);
+  await rewardPage.goto(origin+'/test-results/stake-offers-review.html?qualification=1');
+  assert.equal(await rewardPage.getByRole('status').textContent(),'Use one player duel per fantasy matchup. Your 4 picks cover 1 matchup.');
+  assert((await rewardPage.locator('.offer-player-context').textContent()).includes('One per fantasy matchup'));
+  await rewardPage.screenshot({path:path.join(output,'offer-qualification-'+width+'.png')});
   await rewardPage.close();
  }
  assert.deepEqual(errors,[]);

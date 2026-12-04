@@ -10,7 +10,7 @@ import { BalanceHistory, userBalance } from "./BalanceHistory";
 import { TicketProgress } from "./TicketProgress";
 import { RewardCards, rewardReason, type EarnedReward } from "./RewardOffers";
 import {BoostPicker,type BoostChoice} from './BoostPicker';
-import {availableRewards,offerFitsSlip,selectionsAllowBoost} from './boostEligibility';
+import {availableRewards,offerFitsSlip,offerEligibilityReason,selectionsAllowBoost} from './boostEligibility';
 import { WeeklyOfferDetails, type WeeklyOffer } from "./WeeklyOffers";
 import {StreakBadge,bettingStreak,earnedRewardLabel} from './BettingStreak';
 import { routeUrl, navigate, currentRoute, routeQuery, sharedTicketPath, sharedTicketId } from "./routing";
@@ -460,7 +460,7 @@ export default function App() {
   const futureSlip = selected[0]?.kind==="future";
   const issue = live()&&selected.some(p=>!currentPick(p)) ? "A Selected Market Has Closed Or Changed. Remove It To Continue." : selected.length && !futureSlip && (live()?.book.last_error || Date.parse(live()?.book.valid_until||"")<=Date.now()) ? "Prices Are Refreshing. Try Again In A Moment." : !selected.length
     ? "Choose a selection to start."
-    : weeklySlot && !weeklyEligible ? "This slip no longer qualifies for the weekly offer."
+    : weeklySlot && !weeklyEligible ? weeklyOffer?offerEligibilityReason(weeklyOffer,selected,claimClock,live()?.quotes)||'Claim this offer to use its boost.':'This offer has closed. Remove it to place a regular bet.'
     : rewardId && (!chosenReward||!rewardEligible) ? "This reward no longer qualifies. Choose another boost or remove it."
     : boostPending ? "Applying Boost…"
     : futureSlip && selected[0].family==="future_playoffs" && selected.length<2
@@ -530,6 +530,7 @@ export default function App() {
         setWeeklySlot(offer.slot);
         setRewardId("");
         goToPlayerBets();
+        if(selected.length){const reason=offerEligibilityReason(offer,selected,claimClock,live()?.quotes);if(reason)setToast(reason);}
         return;
       }
       const picks=offer.picks.map(row=>currentPick({id:row.id,label:row.label,detail:offer.title,
@@ -572,7 +573,7 @@ export default function App() {
   }
   async function placeTicket() {
     if(weeklySlot&&!weeklyEligible){
-      setToast(weeklyOffer?"This slip is no longer eligible for the offer. Use pre-game picks or remove the offer.":"This offer has closed. Remove it to place a regular bet.");
+      setToast(weeklyOffer?offerEligibilityReason(weeklyOffer,selected,claimClock,live()?.quotes)||'Claim this offer to use its boost.':"This offer has closed. Remove it to place a regular bet.");
       return;
     }
     if(issue || placeInFlight.current)return;
@@ -1325,7 +1326,7 @@ export default function App() {
           ) : modal==="rewards" ? (
             unusedRewards.length?<RewardCards rewards={unusedRewards} selectedId={rewardId} select={claimReward}/>:<p>No earned boosts available.</p>
           ) : modal.startsWith("weekly-offer:") ? (
-            offerInDialog?<WeeklyOfferDetails offer={offerInDialog} onOffer={id=>void addOffer(id)}/>
+            offerInDialog?<WeeklyOfferDetails offer={offerInDialog} selected={selected} now={claimClock} onOffer={id=>void addOffer(id)}/>
               :<p>{offersLoaded?"This offer is no longer available.":"Loading offer…"}</p>
           ) : modal === "boost-claimed" ? (
             <div className="claim-confirmation">

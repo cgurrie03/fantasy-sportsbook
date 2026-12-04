@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from '/src/App';
-import {WeeklyOfferCards} from '/src/WeeklyOffers';
+import {WeeklyOfferCards,WeeklyOfferDetails} from '/src/WeeklyOffers';
 import {LeaguePage} from '/src/AccountPages';
 import {BoostPicker} from '/src/BoostPicker';
 import {RewardCards,rewardReason} from '/src/RewardOffers';
@@ -36,5 +36,9 @@ function RewardFixture(){
   </div><div className="stake-input"><input id="fixture-stake" aria-label="Stake"/><span>credits</span></div><button type="button" className="button primary full" style={{marginTop:15}}>Review Bet</button></div></div>
  </main>;
 }
+function QualificationFixture(){
+ const picks:any[]=['Brock Purdy','Jacory Croskey-Merritt','Harold Fannin Jr.','Bucky Irving'].map((label,index)=>({id:'duel'+index,label,kind:'weekly',family:'player_h2h',odds:100,matchupId:'same'}));
+ return <main style={{padding:20,maxWidth:560,margin:'auto'}}><h1>Four Corners</h1><WeeklyOfferDetails offer={{...offers[2],claimed:true,picks:[]}} selected={picks} now={Date.parse('2026-12-03')} onOffer={()=>{}}/></main>;
+}
 if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/matchups');
-createRoot(document.getElementById('root')!).render(query.has('rewards')?<RewardFixture/>:query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);
+createRoot(document.getElementById('root')!).render(query.has('qualification')?<QualificationFixture/>:query.has('rewards')?<RewardFixture/>:query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);

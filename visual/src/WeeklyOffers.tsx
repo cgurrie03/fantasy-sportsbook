@@ -5,6 +5,8 @@ import { deadlineLabel } from "./settings";
 import { Badge } from "./ui";
 import type {EarnedReward} from './RewardOffers';
 import {earnedRewardLabel} from './BettingStreak';
+import {offerEligibilityReason} from './boostEligibility';
+import type {Pick} from './model';
 
 export type WeeklyOffer = {
   slot: string;
@@ -216,7 +218,8 @@ function OfferLeg({ pick }: { pick: WeeklyOffer["picks"][number] }) {
   </li>;
 }
 
-export function WeeklyOfferDetails({offer,onOffer}:{offer:WeeklyOffer;onOffer:(slot:string)=>void}){
+export function WeeklyOfferDetails({offer,onOffer,selected=[],now}:{offer:WeeklyOffer;onOffer:(slot:string)=>void;selected?:Pick[];now:number}){
+  const reason=offer.base==null&&selected.length?offerEligibilityReason(offer,selected,now,live()?.quotes):'';
   return <div className="weekly-offer-details">
     {offer.picks.length > 0 && <ul className="inline-parlay">{offer.picks.map(pick => <OfferLeg key={pick.id} pick={pick}/>)}</ul>}
     <div className="offer-price-row">
@@ -228,12 +231,13 @@ export function WeeklyOfferDetails({offer,onOffer}:{offer:WeeklyOffer;onOffer:(s
     </div>
     <div className="offer-inline-bottom">
       <div>
-        {!offer.picks.length&&<small className="offer-player-context">4+ eligible pre-game player duels from different matchups</small>}
+        {!offer.picks.length&&<small className="offer-player-context">4+ pre-game Player Head-to-Head picks · One per fantasy matchup</small>}
         <time className="offer-expiry" dateTime={offer.deadline}>Closes {deadlineLabel(offer.deadline)}</time>
       </div>
       <button className="button primary" disabled={offer.used} onClick={() => onOffer(offer.slot)}>
         {offer.used ? "Used" : offer.base ? "Add To Slip" : offer.claimed ? "Use Claimed Boost" : "Claim Boost"}
       </button>
     </div>
+    {reason&&<p className="weekly-offer-qualification" role="status">{reason}</p>}
   </div>;
 }
