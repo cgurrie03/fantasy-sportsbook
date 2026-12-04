@@ -8,7 +8,9 @@ import { InteractionContext, selectionConflict } from "./InteractionPreview";
 import { LiveDevBoard } from "./LiveDevBoard";
 import { BalanceHistory, userBalance } from "./BalanceHistory";
 import { TicketProgress } from "./TicketProgress";
-import { RewardCards, type EarnedReward } from "./RewardOffers";
+import { RewardCards, rewardReason, type EarnedReward } from "./RewardOffers";
+import {BoostPicker,type BoostChoice} from './BoostPicker';
+import {availableRewards,offerFitsSlip,selectionsAllowBoost} from './boostEligibility';
 import { WeeklyOfferDetails, type WeeklyOffer } from "./WeeklyOffers";
 import {StreakBadge,bettingStreak,earnedRewardLabel} from './BettingStreak';
 import { routeUrl, navigate, currentRoute, routeQuery, sharedTicketPath, sharedTicketId } from "./routing";
@@ -314,8 +316,10 @@ export default function App() {
     previousTicketStates.current=new Map(tickets.map(ticket=>[ticket.id,ticket]));
   },[tickets]);
   const [rewards, setRewards] = useState<EarnedReward[]>([]);
+  const consumedRewards=useRef(new Set<string>());
   const [rewardNotice, setRewardNotice] = useState<EarnedReward[]>([]);
   const [rewardId, setRewardId] = useState("");
+  const [boostPending,setBoostPending]=useState(false);
   const [weeklyOffers, setWeeklyOffers] = useState<WeeklyOffer[]>(()=>live()?.offerUpdate?.offers??[]);
   const [offersLoaded,setOffersLoaded]=useState(()=>Array.isArray(live()?.offerUpdate?.offers));
   const offersVersion=useRef<string|undefined>(live()?.offerUpdate?.version);
@@ -375,7 +379,7 @@ export default function App() {
       if (document.hidden) return;
       const {data,error} = await auth.rpc("list_dev_fantasy_rewards", {p_league:leagueId});
       if (!active || error) return;
-      const available = data as EarnedReward[];
+      const available = (data as EarnedReward[]).filter(reward=>!consumedRewards.current.has(reward.id));
       setRewards(available);
       const unseen = available.filter(reward => !reward.seen);
       if (!notified && unseen.length) {
@@ -393,7 +397,8 @@ export default function App() {
     setRewardNotice([]);
     void auth.rpc("list_dev_fantasy_rewards",{p_league:live().leagueId,p_seen:ids});
   }
-  const chosenReward = rewards.find(reward=>reward.id===rewardId && reward.ready);
+  const unusedRewards=availableRewards(rewards,claimClock);
+  const chosenReward = unusedRewards.find(reward=>reward.id===rewardId && reward.ready);
   const liveWeeklyOffers = weeklyOffers.filter(offer=>Date.parse(offer.deadline)>claimClock);
   useEffect(()=>{
     function openDeepLink(){
@@ -413,13 +418,28 @@ export default function App() {
   },[]);
   const offerInDialog=modal?.startsWith("weekly-offer:")?liveWeeklyOffers.find(offer=>offer.slot===modal.slice("weekly-offer:".length)):null;
   const weeklyOffer = liveWeeklyOffers.find(offer=>offer.slot===weeklySlot && !offer.used);
-  const weeklyEligible = weeklyOffer && selected.every(pick=>pick.odds>=-1000) && (weeklyOffer.base
-    ? selected.length===weeklyOffer.picks.length && weeklyOffer.picks.every(pick=>selected.some(item=>item.id===pick.id))
-    : weeklyOffer.claimed && selected.length>=4 && selected.every(pick=>pick.family==="player_h2h" && pick.originalOdds==null
-      && live()?.quotes.some((quote:{id:string;metadata?:{live?:boolean;cutoff?:string}})=>quote.id===pick.id
-        && quote.metadata?.live===false&&Date.parse(quote.metadata.cutoff??"")>claimClock))
-      && new Set(selected.map(pick=>pick.matchupId)).size===selected.length);
-  const rewardEligible = !offerId && !boost && !weeklySlot && selected.every(pick=>pick.originalOdds == null);
+  const weeklyEligible = weeklyOffer && (weeklyOffer.base!=null||weeklyOffer.claimed) && offerFitsSlip(weeklyOffer,selected,claimClock,live()?.quotes);
+  const rewardEligible = !offerId && !boost && !weeklySlot && selectionsAllowBoost(selected);
+  const boostChoices:BoostChoice[]=selectionsAllowBoost(selected)?[
+    ...unusedRewards.filter(reward=>reward.ready).map(reward=>({id:'reward:'+reward.id,title:earnedRewardLabel(reward.achievement),reason:rewardReason(reward),percent:reward.percent})),
+    ...liveWeeklyOffers.filter(offer=>offerFitsSlip(offer,selected,claimClock,live()?.quotes)).map(offer=>({id:'offer:'+offer.slot,title:offer.title,reason:offer.base!=null?`${offer.picks.length}-Leg Offer`:'Four player duels · Different matchups',percent:offer.percent})),
+  ]:[];
+  async function selectSlipBoost(id:string){
+    if(placing||boostPending)return false;
+    const choice=boostChoices.find(item=>item.id===id);
+    if(id&&!choice)return false;
+    if(id.startsWith('offer:')){
+      const slot=id.slice(6),offer=liveWeeklyOffers.find(item=>item.slot===slot);
+      if(!offer)return false;
+      if(offer.base==null&&!offer.claimed){
+        setBoostPending(true);
+        try{if(!await loadWeeklyOffers(slot))return false;}catch{setToast('Couldn’t claim this boost. Try again.');return false;}finally{setBoostPending(false);}
+      }
+      setWeeklySlot(slot);setRewardId('');
+    }else{setRewardId(id.startsWith('reward:')?id.slice(7):'');setWeeklySlot('');}
+    setBoost(0);setOfferId(null);
+    return true;
+  }
   const eligibleClaim =
     used.includes("boost") &&
     !used.includes("boost-used") &&
@@ -441,6 +461,8 @@ export default function App() {
   const issue = live()&&selected.some(p=>!currentPick(p)) ? "A Selected Market Has Closed Or Changed. Remove It To Continue." : selected.length && !futureSlip && (live()?.book.last_error || Date.parse(live()?.book.valid_until||"")<=Date.now()) ? "Prices Are Refreshing. Try Again In A Moment." : !selected.length
     ? "Choose a selection to start."
     : weeklySlot && !weeklyEligible ? "This slip no longer qualifies for the weekly offer."
+    : rewardId && (!chosenReward||!rewardEligible) ? "This reward no longer qualifies. Choose another boost or remove it."
+    : boostPending ? "Applying Boost…"
     : futureSlip && selected[0].family==="future_playoffs" && selected.length<2
       ? "Choose at least two Make / Miss Playoffs picks."
     : selected.length > 10
@@ -569,6 +591,7 @@ export default function App() {
         setWeeklySlot("");
       }
       if (rewardEligible && chosenReward) {
+        consumedRewards.current.add(chosenReward.id);
         setRewards(current=>current.filter(reward=>reward.id!==chosenReward.id));
         setRewardId("");
       }
@@ -577,7 +600,7 @@ export default function App() {
       const rows=next.tickets.map((t:any)=>receipt(t,next));
       setTickets(rows);setTicket(rows.find((t:Ticket)=>t.id===accepted.ticket_id)||null);
       requestKey.current=crypto.randomUUID();setSelected([]);setStake("");setUpdates([]);setBoost(0);setOfferId(null);setSlipOpen(false);setModal("receipt");
-      void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id){setRewards(data);const earned=data.filter((r:EarnedReward)=>!r.seen&&r.achievement.startsWith("betting"));if(earned.length)setRewardNotice(earned);}}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
+      void (async()=>{try{const {data}=await auth.rpc("list_dev_fantasy_rewards",{p_league:next.leagueId});if(data&&live()?.user.id===next.user.id){const available=(data as EarnedReward[]).filter(reward=>!consumedRewards.current.has(reward.id));setRewards(available);const earned=available.filter((r:EarnedReward)=>!r.seen&&r.achievement.startsWith("betting"));if(earned.length)setRewardNotice(earned);}}catch{/* The normal reward refresh retries without affecting the accepted ticket. */}})();
     } catch(e){
       const message=(e as Error).message;setToast(message);setModal(null);setSlipOpen(true);
       try{const next=await bookRequest();(window as any).__boffLive=next;const changes=selected.flatMap(p=>{const after=currentPick(p,next);return after&&(after.odds!==p.odds||after.decimalOdds!==p.decimalOdds||after.line!==p.line)?[{before:p,after}]:[]});setUpdates(changes);if(!changes.length&&/changed/i.test(message))setToast("Prices Refreshed. Review Your Slip And Place Again.");}catch{}
@@ -671,14 +694,21 @@ export default function App() {
       }),
     );
   }
+  function claimReward(id:string){
+    const reward=unusedRewards.find(item=>item.id===id&&item.ready);
+    if(!reward)return;
+    setWeeklySlot('');setBoost(0);setOfferId(null);setRewardId(id);setModal(null);
+    if(selected.length)setSlipOpen(true);else navigate('matchups');
+    setToast(selected.length?'Reward selected for your slip.':'Reward claimed. Add eligible picks to use it.');
+  }
   const props = {
     selected,
     onPick,
     onInfo: () => setModal("guide"),
     onMatch: (id: string) => navigate(`matchup/${id}`),
     onOffer: (id:string) => live()?setModal("weekly-offer:"+id):void addOffer(id),
-    earnedRewards:rewards.length,
-    onRewards:()=>setModal("rewards"),
+    earnedRewards:unusedRewards,
+    onRewards:()=>unusedRewards.length===1&&unusedRewards[0].ready?claimReward(unusedRewards[0].id):setModal("rewards"),
     weeklyOffers:liveWeeklyOffers,
     used,
   };
@@ -732,18 +762,10 @@ export default function App() {
             )}
           </div>
           <div className="slip-stake">
-            {rewards.some(reward=>reward.ready) && <label>
-              Fantasy Reward
-              <select value={rewardId} disabled={!rewardEligible || placing} onChange={event=>setRewardId(event.target.value)}>
-                <option value="">No reward</option>
-                {rewards.filter(reward=>reward.ready).map(reward=><option value={reward.id} key={reward.id}>
-                  {reward.percent}% · {earnedRewardLabel(reward.achievement)}
-                </option>)}
-              </select>
-              {!rewardEligible && <small>Choose selections without an existing boost to use a reward.</small>}
-            </label>}
-            {weeklySlot && <button className="text-button" onClick={()=>setWeeklySlot("")}>Remove Weekly Offer</button>}
-            <label htmlFor={`stake-${instance}`}>Stake</label>
+            <div className="stake-heading">
+              <label htmlFor={`stake-${instance}`}>Stake</label>
+              {(unusedRewards.some(reward=>reward.ready)||liveWeeklyOffers.length>0||rewardId||weeklySlot)&&<BoostPicker choices={boostChoices} selectedId={rewardId?'reward:'+rewardId:weeklySlot?'offer:'+weeklySlot:''} appliedPercent={appliedBoost} busy={placing||boostPending} onSelect={selectSlipBoost}/>}
+            </div>
             <div className="stake-input">
               <input
                 id={`stake-${instance}`}
@@ -1301,10 +1323,7 @@ export default function App() {
           ) : modal === "feedback" ? (
             <FeedbackForm />
           ) : modal==="rewards" ? (
-            rewards.length?<RewardCards rewards={rewards} select={id=>{
-              setWeeklySlot("");setRewardId(id);setModal(null);navigate("matchups");
-              setToast("Reward selected. Add eligible picks to your bet slip.");
-            }}/>:<p>No earned boosts available.</p>
+            unusedRewards.length?<RewardCards rewards={unusedRewards} selectedId={rewardId} select={claimReward}/>:<p>No earned boosts available.</p>
           ) : modal.startsWith("weekly-offer:") ? (
             offerInDialog?<WeeklyOfferDetails offer={offerInDialog} onOffer={id=>void addOffer(id)}/>
               :<p>{offersLoaded?"This offer is no longer available.":"Loading offer…"}</p>

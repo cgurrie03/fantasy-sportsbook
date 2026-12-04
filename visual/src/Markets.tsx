@@ -4,6 +4,7 @@ import { useInteractionPreview, selectionConflict, usePropFavorites } from "./In
 import { FeatureBadge } from "./FeatureBadge";
 import { fantasyRewards, type RewardKind } from "../server/fantasy-rewards";
 import { WeeklyOfferCards, type WeeklyOffer } from "./WeeklyOffers";
+import type {EarnedReward} from './RewardOffers';
 import { featureCatalog } from "./featuredOptions";
 import {
   alternatePick,
@@ -53,7 +54,7 @@ function playerPool(): Player[] {
 }
 export type BoardProps = {
   weeklyOffers?: WeeklyOffer[];
-  earnedRewards?: number;
+  earnedRewards?: EarnedReward[];
   onRewards?: () => void;
   selected: Pick[];
   onPick: (p: Pick) => void;
@@ -627,10 +628,7 @@ export function MarketBoard(props: BoardProps & { tickets?: Ticket[] }) {
         }
       />
       <SlateTicker tickets={props.tickets ?? []} />
-      {!!props.earnedRewards&&<button className="button secondary weekly-earned-boosts" onClick={props.onRewards}>
-        <Icon name="gift" size={16}/> Earned Boosts <Badge>{props.earnedRewards}</Badge>
-      </button>}
-      {live() ? <WeeklyOfferCards offers={props.weeklyOffers ?? []} onOffer={props.onOffer} /> : <OfferCards onOffer={props.onOffer} used={props.used} compact />}
+      {live() ? <WeeklyOfferCards offers={props.weeklyOffers ?? []} onOffer={props.onOffer} rewards={props.earnedRewards} onRewards={props.onRewards}/> : <OfferCards onOffer={props.onOffer} used={props.used} compact />}
       <div
         className="tabs market-tabs"
         role="tablist"

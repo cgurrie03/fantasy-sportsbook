@@ -3,6 +3,8 @@ import { live } from "./live";
 import { american, price } from "./model";
 import { deadlineLabel } from "./settings";
 import { Badge } from "./ui";
+import type {EarnedReward} from './RewardOffers';
+import {earnedRewardLabel} from './BettingStreak';
 
 export type WeeklyOffer = {
   slot: string;
@@ -19,12 +21,18 @@ export type WeeklyOffer = {
 type OfferCardsProps={
   offers: WeeklyOffer[];
   onOffer: (slot: string) => void;
+  rewards?:EarnedReward[];
+  onRewards?:()=>void;
 };
-export function WeeklyOfferCards({offers,onOffer}:OfferCardsProps){
-  const ordered=[...offers].sort((a,b)=>Number(b.picks.length>1)-Number(a.picks.length>1));
-  return ordered.length?<WeeklyOfferCarousel key={ordered.map(offer=>offer.slot).join('|')} offers={ordered} onOffer={onOffer}/>:null;
+type SummaryOffer=WeeklyOffer&{rewardCount?:number;rewardReason?:string;rewardReady?:boolean};
+export function WeeklyOfferCards({offers,onOffer,rewards=[],onRewards}:OfferCardsProps){
+  const ordered:SummaryOffer[]=[...offers].filter(offer=>!offer.used).sort((a,b)=>Number(b.picks.length>1)-Number(a.picks.length>1));
+  if(rewards.length)ordered.unshift({slot:'earned-rewards',title:rewards.length===1?'Fantasy Reward':`${rewards.length} Fantasy Rewards`,rewardCount:rewards.length,
+    rewardReason:rewards.length===1?earnedRewardLabel(rewards[0].achievement)+(rewards[0].ready?'':' · Next Season'):'Earned profit boosts',rewardReady:rewards.length===1&&rewards[0].ready,percent:rewards.length===1?rewards[0].percent:0,
+    deadline:'',base:null,claimed:false,used:false,picks:[]});
+  return ordered.length?<WeeklyOfferCarousel key={ordered.map(offer=>offer.slot).join('|')} offers={ordered} onOffer={slot=>slot==='earned-rewards'?onRewards?.():onOffer(slot)}/>:null;
 }
-function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
+function WeeklyOfferCarousel({offers:ordered,onOffer}:{offers:SummaryOffer[];onOffer:(slot:string)=>void}){
   const count=ordered.length;
   const [position,setPosition]=useState(count),[step,setStep]=useState(0),[visible,setVisible]=useState(Math.min(3,count));
   const [animate,setAnimate]=useState(false),[paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -105,10 +113,10 @@ function WeeklyOfferCarousel({offers:ordered,onOffer}:OfferCardsProps){
       return <article className="weekly-offer-summary" key={offer.slot+':'+index} inert={!showing} aria-hidden={!showing}
         aria-label={`${index%count+1} of ${count}: ${offer.title}`} aria-roledescription="slide">
         <div className="offer-summary-copy"><strong>{offer.title}</strong>
-        <span>{offer.picks.length>1?`${offer.picks.length}-Leg Parlay · `:""}{offer.percent}% Boost</span></div>
+        <span>{offer.rewardReason??`${offer.picks.length>1?`${offer.picks.length}-Leg Parlay · `:""}${offer.percent}% Boost`}</span></div>
         <div className="offer-summary-footer">
-          <span className="offer-summary-value">{offer.used?"Used":offer.base?price(american(1+(offer.base-1)*(1+offer.percent/100))):""}</span>
-          <button className="button secondary compact-button" aria-label={`View Details: ${offer.title}`} onClick={()=>onOffer(offer.slot)}>View Details</button>
+          <span className="offer-summary-value">{offer.rewardCount===1?`${offer.percent}% Boost`:offer.used?"Used":offer.base?price(american(1+(offer.base-1)*(1+offer.percent/100))):""}</span>
+          <button className="button secondary compact-button" aria-label={`${offer.rewardCount===1&&offer.rewardReady?'Claim Boost':'View Details'}: ${offer.title}`} onClick={()=>onOffer(offer.slot)}>{offer.rewardCount===1&&offer.rewardReady?'Claim Boost':'View Details'}</button>
         </div>
       </article>;
     })}

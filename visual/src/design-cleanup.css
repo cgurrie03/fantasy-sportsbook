@@ -1,4 +1,29 @@
 /* Shared density and hierarchy rules for the November visual audit. */
+.stake-heading {position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.stake-heading>label {font-size:12px;order:0;}
+.stake-boost-picker {display:flex;align-items:center;gap:7px;flex:1;min-width:0;order:1;}
+.boost-count {display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:38px;height:38px;border-radius:50%;border:1px solid var(--focus);background:var(--surface);color:var(--text);padding:4px;font-size:12px;flex:none;}
+.boost-count.has-boost {background:var(--gold);color:var(--gold-ink);}
+.stake-boost-caption {font-size:11px;line-height:1.35;color:var(--muted);}
+.boost-dropdown {position:absolute;z-index:3;top:100%;left:0;right:0;display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows 180ms ease-out,opacity 180ms ease-out,visibility 180ms;}
+.boost-dropdown.is-open {grid-template-rows:1fr;visibility:visible;opacity:1;}
+.boost-dropdown>div {min-height:0;overflow:hidden;}
+.boost-options {margin-top:7px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);max-height:320px;overflow-y:auto;}
+.boost-options>strong {font-size:13px;}
+.boost-options>p {font-size:12px;margin:10px 0;}
+.boost-choice {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 8px;margin-top:6px;border:1px solid transparent;border-radius:7px;background:var(--raised);color:var(--text);text-align:left;}
+.boost-choice.selected {border-color:var(--focus);}
+.boost-choice>span {min-width:0;}
+.boost-choice strong {font-size:12px;line-height:1.4;}
+.boost-choice small {display:block;font-size:11px;line-height:1.4;margin-top:3px;color:var(--muted);}
+.boost-choice>b {flex:none;color:var(--focus);font-size:15px;text-align:right;}
+.earned-reward-list {display:grid;gap:12px;}
+.earned-reward-card {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);}
+.earned-reward-card h3 {margin:0 0 5px;font-size:14px;}
+.earned-reward-card p {margin:0 0 5px;font-size:12px;line-height:1.45;}
+.earned-reward-card small {font-size:12px;color:var(--muted);}
+.earned-reward-card .button {grid-column:1/-1;justify-self:end;}
+@media(prefers-reduced-motion:reduce){.boost-dropdown {transition:none;}}
 .settings-actions,.reward-actions,.streak-save {display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
 .form-panel h2 {margin:0 0 16px;}
 .form-panel :is(input,select,textarea),.button {min-width:0;}

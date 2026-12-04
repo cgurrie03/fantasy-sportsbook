@@ -7,14 +7,20 @@ import { Badge } from "./ui";
 export type EarnedReward = {
   expiresAt?: string; id: string; achievement: RewardKind | `betting${number}`; percent: number; week: number; season: number; ready: boolean; seen: boolean;
 };
+export function rewardReason(reward:EarnedReward){
+  const streak=/^(win|loss|betting)(\d+)$/.exec(reward.achievement);
+  if(streak)return (streak[1]==='betting'?`Signed in and bet for ${streak[2]} consecutive weeks`:`${streak[1]==='win'?'Won':'Lost'} ${streak[2]} consecutive fantasy matchups`)+` · Wk. ${reward.week}`;
+  const reasons:Record<string,string>={topScorer:'Highest team score',highLoss:'High team score despite a loss',beatProjection:'Beat the qualifying projection margin',seasonRecord:'Set a season scoring record',leagueRecord:'Set an all-time league scoring record',closeWin:'Won a qualifying close matchup',upset:'Won as a qualifying underdog',playoffClinch:'Clinched a playoff berth',champion:'Won the league championship'};
+  return `${reasons[reward.achievement]??earnedRewardLabel(reward.achievement)} · Wk. ${reward.week}`;
+}
 
-export function RewardCards({ rewards, select }: { rewards: EarnedReward[]; select: (id: string) => void }) {
+export function RewardCards({ rewards, select,selectedId }: { rewards: EarnedReward[]; select: (id: string) => void;selectedId?:string }) {
   if (!rewards.length) return null;
-  return <div className="offers-grid">{rewards.map(reward => (
-    <article className="offer-card" key={reward.id}>
-      <div className="offer-top"><h2>{earnedRewardLabel(reward.achievement)}</h2><Badge tone="gold">{reward.percent}% Profit Boost</Badge></div>
-      <p>Week {reward.week} · {reward.ready ? reward.expiresAt ? "Single use · Expires "+new Date(reward.expiresAt).toLocaleDateString() : "Single use · Expires at season end" : "Available next season"}</p>
-      <button className="button primary" disabled={!reward.ready} onClick={() => select(reward.id)}>Use Boost</button>
+  return <div className="earned-reward-list">{rewards.map(reward => (
+    <article className="earned-reward-card" key={reward.id}>
+      <div><h3>{earnedRewardLabel(reward.achievement)}</h3><p>{rewardReason(reward)}</p><small>{reward.ready ? reward.expiresAt ? "Expires "+new Date(reward.expiresAt).toLocaleDateString() : "Expires at season end" : "Available next season"}</small></div>
+      <Badge tone="gold">{reward.percent}% Boost</Badge>
+      <button className="button primary compact-button" disabled={!reward.ready} onClick={() => select(reward.id)}>{selectedId===reward.id?'Selected':'Claim Boost'}</button>
     </article>
   ))}</div>;
 }

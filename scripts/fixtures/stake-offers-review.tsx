@@ -3,6 +3,10 @@ import {createRoot} from 'react-dom/client';
 import App from '/src/App';
 import {WeeklyOfferCards} from '/src/WeeklyOffers';
 import {LeaguePage} from '/src/AccountPages';
+import {BoostPicker} from '/src/BoostPicker';
+import {RewardCards,rewardReason} from '/src/RewardOffers';
+import {availableRewards,offerFitsSlip,selectionsAllowBoost} from '/src/boostEligibility';
+import {earnedRewardLabel} from '/src/BettingStreak';
 import '/src/styles.css';import '/src/refinements.css';import '/src/brand.css';import '/src/design-cleanup.css';
 const query=new URLSearchParams(location.search);
 document.documentElement.dataset.theme=query.has('dark')?'dark':'light';
@@ -13,5 +17,24 @@ function OfferFixture(){
  (window as any).__offerCount=setCount;
  return <main style={{padding:'24px',maxWidth:'1300px',margin:'auto'}}><h1>Weekly Offers</h1><WeeklyOfferCards offers={offers.slice(0,count)} onOffer={slot=>{document.body.dataset.selectedOffer=slot;}}/></main>;
 }
+function RewardFixture(){
+ const [rewards,setRewards]=useState<any[]>([{id:'r1',achievement:'topScorer',percent:25,week:12,season:2026,ready:true,seen:true},{id:'r2',achievement:'win5',percent:15,week:12,season:2026,ready:true,seen:true}]);
+ const [chosen,setChosen]=useState(''),[details,setDetails]=useState(false),[boosted,setBoosted]=useState(false);
+ (window as any).__rewards=setRewards;
+ (window as any).__boosted=setBoosted;
+ const picks:any[]=offers[0].picks.map(pick=>({...pick,kind:'weekly',family:'moneyline',originalOdds:boosted?-120:undefined,matchupId:'1'}));
+ const available=availableRewards(rewards,Date.now());
+ const choices=selectionsAllowBoost(picks)?[
+  ...available.filter(reward=>reward.ready).map(reward=>({id:'reward:'+reward.id,title:earnedRewardLabel(reward.achievement),reason:rewardReason(reward),percent:reward.percent})),
+  ...offers.filter(offer=>offerFitsSlip(offer,picks,Date.now())).map(offer=>({id:'offer:'+offer.slot,title:offer.title,reason:'3-Leg Offer',percent:offer.percent}))
+ ]:[];
+ return <main style={{padding:20,maxWidth:1000,margin:'auto'}}><h1>Reward Offers</h1>
+  <WeeklyOfferCards rewards={available} offers={offers} onRewards={()=>setDetails(true)} onOffer={()=>{}}/>
+  {details&&<section aria-label="Fantasy Reward Details"><RewardCards rewards={available} selectedId={chosen.slice(7)} select={id=>{setChosen('reward:'+id);setDetails(false);}}/></section>}
+  <div className="slip-stake" style={{maxWidth:320,margin:'20px auto',border:'1px solid var(--line)'}}><div className="stake-heading"><label htmlFor="fixture-stake">Stake</label>
+   <BoostPicker choices={choices} selectedId={chosen} appliedPercent={choices.find(choice=>choice.id===chosen)?.percent??0} busy={false} onSelect={async id=>{setChosen(id);return true;}}/>
+  </div><div className="stake-input"><input id="fixture-stake" aria-label="Stake"/><span>credits</span></div><div style={{height:300}}/></div>
+ </main>;
+}
 if(!query.has('offers'))history.replaceState({},'', '/1312126153980391424/matchups');
-createRoot(document.getElementById('root')!).render(query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);
+createRoot(document.getElementById('root')!).render(query.has('rewards')?<RewardFixture/>:query.has('offers')?<OfferFixture/>:query.has('league')?<LeaguePage tickets={[]}/>:<App/>);
