@@ -126,6 +126,11 @@ export function legProgress(
     away = c.away_team_id ? payload.teams[c.away_team_id] : undefined;
   const line = leg.accepted_line == null ? null : Number(leg.accepted_line),
     fmt = (v: number) => v.toFixed(1);
+  if(c.kind==='matchup_window'){
+    const sum=(ids?:string[])=>ids?.length&&ids.every(id=>Number.isFinite(payload.players[id]))?ids.reduce((n,id)=>n+payload.players[id],0):null;
+    const a=sum(c.metadata?.away_player_ids),h=sum(c.metadata?.home_player_ids);
+    return a!=null&&h!=null?`${c.metadata?.window_label??'Game Window'} · ${c.metadata?.away_team_name??'Away'} ${fmt(a)} · ${c.metadata?.home_team_name??'Home'} ${fmt(h)}`:null;
+  }
   if (["player_points", "player_milestone"].includes(c.kind)) {
     const v = payload.players[c.metadata?.player_id ?? ""];
     return Number.isFinite(v)

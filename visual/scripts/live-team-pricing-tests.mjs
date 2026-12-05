@@ -19,13 +19,13 @@ async function build(change=()=>{}){const f=structuredClone(fixture);change(f);r
 const book=await build();
 assert.equal(book.payload.teams[0].remainingDeviation,0);assert.equal(book.payload.teams[0].finished,true);
 assert.ok(book.payload.teams[1].remainingDeviation>0);assert.equal(book.payload.teams[1].remainingPlayers,1);
-assert.ok(book.quotes.filter(q=>q.matchup_key==='2').every(q=>q.metadata.close_reason==='Matchup Finished'));
+assert.ok(book.quotes.filter(q=>q.matchup_key==='2').every(q=>q.metadata.close_reason===(q.kind==='matchup_window'?'Window Finished':'Matchup Finished')));
 assert.ok(book.quotes.filter(q=>q.matchup_key==='1'&&q.kind==='moneyline').every(q=>q.metadata.close_reason==='Finished Team Already Trailing'));
 assert.ok(book.quotes.filter(q=>q.kind==='team_total'&&q.team_id===ids[0]).every(q=>q.metadata.close_reason==='Team Finished'));
 assert.ok(book.quotes.filter(q=>q.matchup_key==='1'&&q.kind==='spread'&&!q.metadata.alternate).every(q=>!q.metadata.close_reason));
 const closeGame=await build(f=>f.matchups[1].points=110);
 assert.ok(closeGame.quotes.filter(q=>q.matchup_key==='1'&&q.kind==='moneyline').every(q=>!q.metadata.close_reason));
-const final=await build(f=>f.games[1].status='complete');assert.ok(final.quotes.every(q=>q.metadata.close_reason==='Matchup Finished'));
+const final=await build(f=>f.games[1].status='complete');assert.ok(final.quotes.every(q=>q.metadata.close_reason===(q.kind==='matchup_window'?'Window Finished':'Matchup Finished')));
 await assert.rejects(()=>build(f=>f.games[1].status='unknown'),/pricing_lineup_incomplete/);
 assert.ok(book.quotes.every(q=>Number.isFinite(q.odds)));
 // A fresh pregame comparison has more uncertainty than just the last player.
@@ -46,7 +46,7 @@ try{
  CREATE TABLE public.ticket_legs(market_quote_id uuid,settlement_context jsonb);`);
  await db.exec(await fs.readFile('visual/server/live-team-market-closure.sql','utf8'));
  const guarded=(await db.query('SELECT public.publish_dev_book($1,$2) b',[ids[0],book])).rows[0].b;
- assert.ok(guarded.quotes.filter(q=>q.matchup_key==='2').every(q=>q.metadata.close_reason==='Matchup Finished'));
+ assert.ok(guarded.quotes.filter(q=>q.matchup_key==='2').every(q=>q.metadata.close_reason===(q.kind==='matchup_window'?'Window Finished':'Matchup Finished')));
  const ml=book.quotes.find(q=>q.matchup_key==='1'&&q.kind==='moneyline');
  assert.equal((await db.query('SELECT boff_dev_internal.weekly_quote_close_reason($1,$2) reason',[book.payload,ml])).rows[0].reason,'Finished Team Already Trailing');
  assert.equal((await db.query('SELECT boff_dev_internal.weekly_quote_close_reason($1,$2) reason',[closeGame.payload,ml])).rows[0].reason,null);

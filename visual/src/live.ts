@@ -52,10 +52,17 @@ export function mergeBookUpdate(before:any, update:any){
   futuresBoard:lightweight?futures:rest.futuresBoard,
   futuresQuotes:rest.futuresQuotes??before.futuresQuotes};
 }
+function windowReceiptSummary(context:any,data:any,week:number){
+ if(context.kind!=='matchup_window'||week!==data.board?.market_week)return '';
+ const metadata=context.metadata??{},players=data.book?.payload?.players??[];
+ const score=(ids:string[])=>ids?.length&&ids.every(id=>players.some((p:any)=>p.id===id&&Number.isFinite(p.current)))?ids.reduce((sum,id)=>sum+players.find((p:any)=>p.id===id).current,0):null;
+ const away=score(metadata.away_player_ids),home=score(metadata.home_player_ids);
+ return away!=null&&home!=null?`${metadata.window_label??'Game Window'} · ${metadata.away_team_name??'Away'} ${away.toFixed(1)} · ${metadata.home_team_name??'Home'} ${home.toFixed(1)}`:'';
+}
 export function receipt(t:any,data:any){
  const state=(s:string)=>({WON:'Won',LOST:'Lost',PUSH:'Push',OPEN:'Open',VOIDED:'Voided'}[s]||s);
  const team=data.book.payload.teams.find((x:any)=>x.id===t.team_id);
- return {id:t.id,walletId:t.user_wallet_id,label:t.ticket_legs.length===1?'Single':`${t.ticket_legs.length}-Leg Parlay`,stake:Number(t.stake),odds:t.accepted_combined_odds,status:state(t.status),participant:t.bettor_display_name||team?.manager||team?.name,season:String(t.nfl_season),week:t.market_week,placedAt:Date.parse(t.placed_at),created:`Week ${t.market_week} · ${new Date(t.placed_at).toLocaleString()}`,actualReturn:Number(t.actual_payout),potentialReturn:Number(t.accepted_potential_payout),picks:t.ticket_legs.sort((a:any,b:any)=>a.leg_number-b.leg_number).map((l:any)=>{const c=l.settlement_context||{},future=c.kind?.startsWith('future_');return {id:l.id,label:l.selection,detail:l.market_type,odds:l.accepted_odds,line:l.accepted_line,side:c.side,teamId:c.team_id,group:c.home_team_id&&c.away_team_id?c.home_team_id+':'+c.away_team_id:'specials',family:c.kind,kind:future?'future':c.kind?.startsWith('player_')?'player':'weekly',matchupId:t.market_week===data.board.market_week&&c.home_team_id?String(data.book.payload.teams.find((t:any)=>t.id===c.home_team_id)?.matchupId):undefined,matchupLabel:l.matchup||undefined,result:{status:state(l.status),summary:l.status==='OPEN'?'':l.result_evidence||''}};})};
+ return {id:t.id,walletId:t.user_wallet_id,label:t.ticket_legs.length===1?'Single':`${t.ticket_legs.length}-Leg Parlay`,stake:Number(t.stake),odds:t.accepted_combined_odds,status:state(t.status),participant:t.bettor_display_name||team?.manager||team?.name,season:String(t.nfl_season),week:t.market_week,placedAt:Date.parse(t.placed_at),created:`Week ${t.market_week} · ${new Date(t.placed_at).toLocaleString()}`,actualReturn:Number(t.actual_payout),potentialReturn:Number(t.accepted_potential_payout),picks:t.ticket_legs.sort((a:any,b:any)=>a.leg_number-b.leg_number).map((l:any)=>{const c=l.settlement_context||{},future=c.kind?.startsWith('future_');return {id:l.id,label:l.selection,detail:l.market_type,odds:l.accepted_odds,line:l.accepted_line,side:c.side,teamId:c.team_id,group:c.home_team_id&&c.away_team_id?c.home_team_id+':'+c.away_team_id:'specials',family:c.kind,kind:future?'future':c.kind?.startsWith('player_')?'player':'weekly',matchupId:t.market_week===data.board.market_week&&c.home_team_id?String(data.book.payload.teams.find((t:any)=>t.id===c.home_team_id)?.matchupId):undefined,matchupLabel:l.matchup||undefined,result:{status:state(l.status),summary:l.status==='OPEN'?windowReceiptSummary(c,data,t.market_week):l.result_evidence||''}};})};
 }
 export function currentPick(p:any,data=live()){
  if(p.kind==="future"){
@@ -68,5 +75,6 @@ export function currentPick(p:any,data=live()){
    || (p.id.startsWith("alternate-")?data?.quotes.find((q:any)=>!q.metadata.alternate&&p.id===`alternate-${q.matchup_key}-${q.kind}-${q.side}-${q.line}`):null);
  if(!q||(q.metadata?.cutoff&&Date.parse(q.metadata.cutoff)<=Date.now()))return null;
  const multiplier=q.odds>0?1+q.odds/100:1+100/Math.abs(q.odds);const boosted=1+(multiplier-1)*(1+(q.boost_pct||0)/100);const odds=boosted>=2?Math.round((boosted-1)*100):-Math.round(100/(boosted-1));
- return {...p,id:q.id,label:q.label,family:q.kind==="player_h2h"?"player_h2h":p.family,quoteKey:q.metadata?.quote_key||q.metadata?.ui_id,odds,decimalOdds:boosted,line:q.line??undefined,originalOdds:q.boost_pct?q.odds:undefined};
+ const playerIds=[...q.metadata?.home_player_ids??[],...q.metadata?.away_player_ids??[],q.metadata?.player_id,q.metadata?.opponent_player_id].filter(Boolean);
+ return {...p,id:q.id,label:q.label,family:q.kind==="player_h2h"?"player_h2h":p.family,playerIds:playerIds.length?playerIds:p.playerIds,windowKey:q.metadata?.window_key??p.windowKey,quoteKey:q.metadata?.quote_key||q.metadata?.ui_id,odds,decimalOdds:boosted,line:q.line??undefined,originalOdds:q.boost_pct?q.odds:undefined};
 }

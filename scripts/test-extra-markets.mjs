@@ -143,6 +143,7 @@ assert.match(
   }),
   /Adjusted margin: 2.0/,
 );
+assert.equal(legProgress(leg('matchup_window','home',null,{home_player_ids:['p'],away_player_ids:['q'],home_team_name:'A',away_team_name:'B',window_label:'Sunday 1 PM'}),{teams:{a:999,b:888},players:{p:15,q:12}}),'Sunday 1 PM · B 12.0 · A 15.0');
 const p = {
   id: "p",
   name: "Actual Starter",

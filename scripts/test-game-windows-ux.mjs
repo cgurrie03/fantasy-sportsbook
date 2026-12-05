@@ -1,0 +1,53 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {stripVTControlCharacters} from 'node:util';
+import {chromium} from 'playwright';
+await fs.mkdir('visual/test-results/game-windows',{recursive:true});
+for(const ext of ['html','tsx'])await fs.copyFile(`scripts/fixtures/game-windows-review.${ext}`,`visual/test-results/game-windows-review.${ext}`);
+let server,browser;
+try{
+ server=spawn(process.execPath,[path.resolve('visual/node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port','0'],{cwd:path.resolve('visual'),windowsHide:true,stdio:['ignore','pipe','pipe']});
+ const origin=await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(Error('Vite startup timeout')),30000);const read=c=>{output+=c;const match=stripVTControlCharacters(output).match(/http:\/\/127\.0\.0\.1:\d+/);if(match){clearTimeout(timer);resolve(match[0]);}};server.stdout.on('data',read);server.stderr.on('data',read);server.once('exit',code=>{clearTimeout(timer);reject(Error('Vite exited '+code));});});
+ browser=await chromium.launch({headless:true});
+ for(const width of [1440,390,320])for(const theme of ['light','dark']){
+  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  await page.clock.install({time:new Date('2026-12-05T12:00:00Z')});
+  await page.goto(origin+'/test-results/game-windows-review.html?theme='+theme);
+  await page.getByRole('tab',{name:'Game Windows',exact:true}).click();
+  const market=page.getByRole('region',{name:'Game Windows',exact:true});
+  await market.getByRole('heading',{name:'Game Windows',exact:true}).waitFor();
+  assert.equal(await market.locator('.game-window-row').count(),3);
+  assert(!(await market.textContent()).includes('Bench Player'));
+  const friday=market.locator('.game-window-row').filter({has:page.getByRole('heading',{name:'Friday, Dec 4',exact:true})});
+  assert.equal(await friday.getByRole('button').count(),0,'Finished windows have no bet buttons');
+  const sunday=market.locator('.game-window-row').filter({has:page.getByRole('heading',{name:'Sunday, Dec 6',exact:true})});
+  await sunday.getByRole('button').first().click();
+  assert.equal(await page.getByLabel('Selected Window Bets').textContent(),'1 Selected');
+  await market.getByRole('tab',{name:'Kickoff Times',exact:true}).click();
+  assert.equal(await market.locator('.game-window-row').count(),6);
+  const one=market.locator('.game-window-row').filter({has:page.getByRole('heading',{name:'Sunday, Dec 6 · 1:00 PM EST',exact:true})});
+  assert.equal(await one.getByRole('button').first().getAttribute('aria-disabled'),'true');
+  assert.equal(await page.getByLabel('Selected Window Bets').textContent(),'1 Selected','Overlapping day and kickoff outcomes cannot combine');
+  assert((await one.getByRole('button').first().getAttribute('title')).includes('Cannot combine'));
+  await market.getByRole('tab',{name:'Game Days',exact:true}).click();await sunday.getByRole('button').first().click();
+  await market.getByRole('tab',{name:'Kickoff Times',exact:true}).click();await one.getByRole('button').first().click();
+  const late=market.locator('.game-window-row').filter({has:page.getByRole('heading',{name:'Sunday, Dec 6 · 4:05 PM EST',exact:true})});
+  await late.getByRole('button').first().click();assert.equal(await page.getByLabel('Selected Window Bets').textContent(),'2 Selected','Disjoint kickoff windows can combine');
+  await page.evaluate(()=>window.__windowPhase('in'));
+  await one.getByText('In Progress',{exact:true}).first().waitFor();
+  assert((await one.textContent()).includes('Current Score'));
+  await page.evaluate(()=>window.__windowPhase('post'));
+  await one.getByText('Closed',{exact:true}).first().waitFor();assert.equal(await one.getByRole('button').count(),0);
+  await market.getByRole('button',{name:'About Game Window Rules',exact:true}).click();
+  await page.getByText('Player lists are fixed when you place the bet.',{exact:false}).waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+width);
+  await market.screenshot({path:`visual/test-results/game-windows/windows-${width}-${theme}.png`});
+  assert.deepEqual(errors,[]);await page.close();
+ }
+ console.log('PASS: matchup details tab, game-day/kickoff navigation, live scores, closed windows, player lists, allowed disjoint parlays, blocked overlaps, rules popout and responsive light/dark layouts at 1440/390/320 px. No hosted requests.');
+}finally{await browser?.close();server?.kill();}

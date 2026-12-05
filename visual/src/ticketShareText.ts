@@ -13,6 +13,7 @@ function selectionText(pick:Pick,context:ShareContext){
     label=(team?.name||'Team Not Recorded')+' · '+label;
   }
   let market=marketNames[pick.family]??(pick.detail||pick.family?.replaceAll('_',' '));
+  if(pick.family==='matchup_window')market='';
   if(pick.family?.startsWith('weekly_')&&/\bteams\b/i.test(label))market=market?.replace(/^teams\s+/i,'');
   return `${statusIcons[pick.result?.status??'Open']??'⏳'} ${label}${market?' · '+market:''} · ${price(pick.odds)}`;
 }
@@ -25,7 +26,7 @@ export function ticketShareText(ticket:Ticket,context:ShareContext={}):string{
     const savedMatchup=savedTeams.length===2&&savedTeams.every(Boolean)?savedTeams.join(' vs. '):undefined;
     const matchup=pick.matchupLabel?.trim()||savedMatchup||context.matchups?.find(match=>match.id===pick.matchupId)?.label;
     const future=pick.kind==='future'||pick.family?.startsWith('future_');
-    const needsMatchup=['moneyline','spread','match_total','team_total','player_h2h','position_group'].includes(pick.family);
+    const needsMatchup=['moneyline','spread','match_total','team_total','player_h2h','position_group','matchup_window'].includes(pick.family);
     const title=matchup||(future?'Season Futures'+(ticket.season?' · '+ticket.season:''):needsMatchup?'Matchup Not Recorded':"Weekly Specials");
     const key=matchup?'matchup:'+matchup:future?'futures':needsMatchup?'unknown:'+(pick.matchupId||pick.group):'specials';
     if(!groups.has(key))groups.set(key,{title,picks:[]});

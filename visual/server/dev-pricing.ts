@@ -1,4 +1,5 @@
 import {candidates,lineupWithReplacements,score} from './line-model.ts';
+import {matchupWindowQuotes} from './window-pricing.ts';
 const LEAGUE='1312126153980391424';
 const half=(n:number)=>Math.floor(n)+.5;
 const spreadHalf=(n:number)=>Math.floor(Math.abs(n))+.5;
@@ -44,7 +45,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
   if(Number(game.week)!==week||Number(game.season)!==season||!meta?.home_team||!meta?.away_team)continue;
   const home=normalize(meta.home_team),away=normalize(meta.away_team);
   const start=Number.isFinite(game.start_time)?new Date(game.start_time).toISOString():null;
-  const state=game.status==='complete'?'post':game.status==='in_game'?'in':game.status==='pre_game'?'pre':'unknown';
+  const state=['complete','canceled'].includes(game.status)?'post':game.status==='in_game'?'in':game.status==='pre_game'?'pre':'unknown';
   const period=Number(meta.quarter_num);
   const clockVerified=['pre','post'].includes(state)||state==='in'&&Number.isInteger(period)&&period>=1&&/^\d{1,2}:\d{2}$/.test(meta.time_remaining??'')&&Number(meta.time_remaining.split(':')[0])<=15&&Number(meta.time_remaining.split(':')[1])<60;
   const [minutes,seconds]=clockVerified&&state==='in'?meta.time_remaining.split(':').map(Number):[0,0];
@@ -144,6 +145,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
    const a=members(away.roster_id),b=members(home.roster_id);
    if(a.length&&b.length)headToHead(a,b,'position_group',position);
   }
+  quotes.push(...matchupWindowQuotes(away,home,matchup,players,close.toISOString(),p=>gameFor((p as any).nflTeam)?.remaining??0));
   for(const player of players.filter(p=>pair.some(t=>t.roster_id===p.roster)&&available(p))){
    const team=pair.find(t=>t.roster_id===player.roster);
    const target=half(player.projection);

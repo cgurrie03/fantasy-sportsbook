@@ -15,6 +15,7 @@ export function currentTicketNames(row:any,data:Context){
   const c=leg.settlement_context??{},name=current.get(c.team_id),home=current.get(c.home_team_id),away=current.get(c.away_team_id);
   let selection=rename(leg.selection);
   if(name&&c.kind==='moneyline')selection=name;
+  if(name&&c.kind==='matchup_window'&&c.metadata?.window_label)selection=name+' · '+c.metadata.window_label;
   if(name&&['future_champion','future_first_pick'].includes(c.kind))selection=name;
   if(name&&c.kind==='future_playoffs')selection=name+' · '+(['yes','make','over'].includes(c.side)?'Make':'Miss')+' Playoffs';
   if(name&&c.kind==='future_win_total'&&leg.accepted_line!=null)selection=name+' · '+(c.side==='over'?'Over':'Under')+' '+leg.accepted_line+' Wins';

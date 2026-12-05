@@ -44,6 +44,7 @@ export function Guide({ onComplete }: { onComplete: () => void }) {
               <div><dt>Spread</dt><dd>Pick a team to cover its handicap.</dd></div>
               <div><dt>Total</dt><dd>Pick Over or Under the combined score.</dd></div>
               <div><dt>Team total</dt><dd>Pick Over or Under one team’s score.</dd></div>
+              <div><dt>Game Windows</dt><dd>In matchup details, pick which side’s listed starters score more during a game day or kickoff time. Player lists are fixed when you bet; ties push.</dd></div>
             </dl>
             <p>Open a matchup to find Alternate Lines. You can browse player markets on the Weekly Slate and see which selections are available.</p>
           </>

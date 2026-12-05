@@ -39,6 +39,7 @@ export function pregameTeamProjection(team: Team) {
 }
 export type Pick = {
   id: string;
+  quoteKey?: string;
   label: string;
   detail: string;
   odds: number;
@@ -54,6 +55,8 @@ export type Pick = {
   kind?: string;
   matchupId?: string;
   matchupLabel?: string;
+  playerIds?: string[];
+  windowKey?: string;
 };
 export type Ticket = {
   walletId?: string;

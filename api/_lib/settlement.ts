@@ -12,6 +12,9 @@ export interface LegInput {
       opponent_player_id?: string;
       away_player_ids?: string[];
       home_player_ids?: string[];
+      window_label?: string;
+      home_team_name?: string;
+      away_team_name?: string;
       margin_lower?: number;
       margin_upper?: number | null;
       expected_team_count?: number;
@@ -49,7 +52,7 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
   // Explicit entity flags take precedence over the legacy whole-week final flag.
   const playerFinal=(id:string)=>!!results.players[id]&&(results.players[id].final??results.final);
   const teamFinal=(id:string|null)=>!!id&&!!results.teams[id]&&(results.teams[id].final??results.final);
-  const ids=c.kind==='position_group'?[...(c.metadata?.home_player_ids??[]),...(c.metadata?.away_player_ids??[])]:
+  const ids=['position_group','matchup_window'].includes(c.kind)?[...(c.metadata?.home_player_ids??[]),...(c.metadata?.away_player_ids??[])]:
     c.kind==='player_h2h'?[c.metadata?.player_id??'',c.metadata?.opponent_player_id??'']:
     c.kind.startsWith('player_')?[c.metadata?.player_id??'']:null;
   const ready=ids?ids.length>0&&ids.every(playerFinal):c.kind.startsWith('weekly_')?
@@ -62,6 +65,7 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
   let difference: number;
   let evidence: string;
   switch (c.kind) {
+    case "matchup_window":
     case "position_group": {
       const homeIds=c.metadata?.home_player_ids, awayIds=c.metadata?.away_player_ids;
       if(!homeIds?.length||!awayIds?.length||!["home","away"].includes(c.side))
@@ -70,7 +74,8 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
       const homePoints=groupScore(homeIds),awayPoints=groupScore(awayIds);
       actual=c.side==="home"?homePoints-awayPoints:awayPoints-homePoints;
       difference=actual;
-      evidence=`Home group: ${homePoints.toFixed(2)} points · Away group: ${awayPoints.toFixed(2)} points. A tie pushes the leg.`;
+      evidence=c.kind==='matchup_window'?`${c.metadata?.window_label??'Game Window'} · ${c.metadata?.away_team_name??'Away'} ${awayPoints.toFixed(2)} · ${c.metadata?.home_team_name??'Home'} ${homePoints.toFixed(2)}.`:
+       `Home group: ${homePoints.toFixed(2)} points · Away group: ${awayPoints.toFixed(2)} points. A tie pushes the leg.`;
       break;
     }
     case "player_h2h": {

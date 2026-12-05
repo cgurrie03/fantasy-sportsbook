@@ -23,7 +23,7 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
  let settled=0;
  for(const week of weeks){
   const board=boards.find((b:any)=>b.market_week===week);
-  if(!schedule.some(game=>game.week===week&&game.status==='complete'))continue;
+  if(!schedule.some(game=>game.week===week&&['complete','canceled'].includes(game.status)))continue;
   const rows=await read(`https://api.sleeper.app/v1/league/${SL}/matchups/${week}`);
   if(!Array.isArray(rows)||rows.length!==teams.length||new Set(rows.map(row=>row.roster_id)).size!==teams.length||rows.some((x:any)=>!Number.isFinite(x.custom_points??x.points)))continue;
   const [projections,stats,games,league]=await Promise.all([
@@ -34,7 +34,9 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
   ]);
   if(!Array.isArray(projections)||!Array.isArray(stats)||!Array.isArray(games))continue;
   const normalized=(team:string)=>({WSH:'WAS',JAC:'JAX',LA:'LAR'} as Record<string,string>)[team]??team;
-  const finalNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season)&&g.status==='complete')
+  const finalNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season)&&['complete','canceled'].includes(g.status))
+   .flatMap((g:any)=>[g.metadata?.home_team,g.metadata?.away_team]).filter(Boolean).map(normalized));
+  const canceledNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season)&&g.status==='canceled')
    .flatMap((g:any)=>[g.metadata?.home_team,g.metadata?.away_team]).filter(Boolean).map(normalized));
   const scheduledNfl=new Set(games.filter((g:any)=>Number(g.week)===week&&Number(g.season)===Number(state.season))
    .flatMap((g:any)=>[g.metadata?.home_team,g.metadata?.away_team]).filter(Boolean).map(normalized));
@@ -51,7 +53,7 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
    const value=rows.map((r:any)=>r.players_points?.[id]).find(Number.isFinite);
    // Zero points do not prove participation. Missing stats stay pending rather than paying a guessed result.
    const participated=Number(stat?.stats?.gp)>0||['off_snp','def_snp','st_snp'].some(key=>Number(stat?.stats?.[key])>0)||!!stat&&String(stat.player_id)===nflTeam;
-   const known=participated||stat?.stats?.gp===0||stat?.stats?.gms_active===0||bye;
+   const known=participated||stat?.stats?.gp===0||stat?.stats?.gms_active===0||bye||!!nflTeam&&canceledNfl.has(normalized(nflTeam));
    players[id]={played:participated,points:value??(stat?.stats?score(stat.stats,league.scoring_settings):0),final:final&&known};
   }
   for(const t of teams){const x=rows.find((r:any)=>r.roster_id===t.roster_id);if(!x)continue;

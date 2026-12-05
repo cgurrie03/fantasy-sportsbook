@@ -5,6 +5,8 @@ const data={book:{payload:{teams:[{id:'a',name:'Current Team'},{id:'b',name:'Cur
 const current=currentTicketNames(row,data);
 assert.equal(current.ticket_legs[0].selection,'Current Team -3.5');assert.equal(current.ticket_legs[0].matchup,'Current Team vs. Current Opponent');
 assert.equal(current.ticket_legs[0].accepted_odds,-110);assert.equal(row.ticket_legs[0].selection,'Old Team -3.5');
+const windowRow={ticket_legs:[{...row.ticket_legs[0],selection:'Previous Manager Team · Sunday',settlement_context:{kind:'matchup_window',team_id:'a',home_team_id:'a',away_team_id:'b',metadata:{window_label:'Sunday · 1:00 PM EST'}}}]};
+assert.equal(currentTicketNames(windowRow,data).ticket_legs[0].selection,'Current Team · Sunday · 1:00 PM EST');
 assert.equal(currentTicketParticipant({id:'a',name:'Old Team · Historical Team'},data),null);
 assert.deepEqual(currentTicketParticipant({id:'wallet-id',name:'Co-manager'},data),{id:'wallet-id',name:'Co-manager'});
 assert.equal(currentTicketNames({...row,team_id:'a'},data).bettor_display_name,'Bettor Not Recorded');
