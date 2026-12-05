@@ -1447,7 +1447,7 @@ export function GameWindowMarkets({m,selected,onPick}:{m:Matchup}&SelectionProps
    return <article className="game-window-row" key={window.key}>
     <div className="game-window-heading"><h3>{window.label}</h3><span>{winner??(state==='live'?'In Progress':state==='unavailable'?'Awaiting Data':reason?'Closed':'')}</span></div>
     <div className="game-window-sides">{(['away','home'] as const).map(side=>{
-     const team=m[side],members=window[side],q=quotes.find((q:any)=>q.side===side);
+     const team=m[side],members=[...window[side]].sort((a,b)=>Date.parse(a.kickoff!)-Date.parse(b.kickoff!)||Number(b.liveProjection??b.projection??0)-Number(a.liveProjection??a.projection??0)||a.id.localeCompare(b.id)),q=quotes.find((q:any)=>q.side===side);
      const pick:Pick|null=q?{id:q.id,quoteKey:q.metadata.quote_key,label:q.label,detail:'Game Window',family:'matchup_window',kind:'weekly',teamId:team.id,side,odds:q.odds,
       group:q.metadata.ui_group,matchupId:m.id,matchupLabel:m.away.name+' vs '+m.home.name,windowKey:window.key,
       playerIds:[...window.away,...window.home].map(p=>p.id)}:null;
@@ -1474,9 +1474,9 @@ function MatchupExtras({ m, selected, onPick }: BoardProps & { m: Matchup }) {
       >
         {[
           "Alternate Lines",
-          "Game Windows",
           "Team Totals",
           "Team Milestones",
+          "Game Windows",
           "Winning Margin",
         ].map((k) => (
           <button
