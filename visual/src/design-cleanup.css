@@ -223,15 +223,20 @@
 .game-window-heading > span {font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
 .game-window-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;}
 .game-window-side {min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:12px;}
+.game-window-team-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;}
 .game-window-team {display:flex;align-items:center;gap:8px;min-width:0;}
 .game-window-team strong {overflow-wrap:anywhere;}
-.game-window-stats {display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;}
-.game-window-stats strong {color:var(--text);margin-left:4px;}
+.game-window-total {display:grid;justify-items:end;text-align:right;gap:2px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.game-window-total > span,.game-window-total > small {font-size:11px;line-height:1.4;color:var(--muted);}
+.game-window-total > strong {font-size:23px;line-height:1.2;color:var(--text);font-weight:700;}
 .game-window-players {list-style:none;padding:0;margin:0 0 auto;display:grid;gap:8px;}
-.game-window-players li {display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-width:0;font-size:12px;}
-.game-window-players li > span {overflow-wrap:anywhere;}
-.game-window-players small {color:var(--muted);white-space:nowrap;font-size:11px;}
-.game-window-players small strong {color:var(--text);font-variant-numeric:tabular-nums;}
+.game-window-players li {min-width:0;}
+.game-window-players .player-identity {min-width:0;gap:10px;}
+.game-window-players .player-identity > span:last-child {min-width:0;overflow-wrap:anywhere;}
+.game-window-players .player-identity strong {font-size:13px;}
+.game-window-players .player-identity small {font-size:11px;line-height:1.5;}
+.game-window-players .player-context {flex-wrap:wrap;}
+.game-window-players .player-matchup-context {white-space:normal;}
 .game-window-side .odds-button {width:100%;max-width:160px;min-height:44px;}
 .game-window-closed {font-size:12px;color:var(--muted);min-height:30px;display:flex;align-items:center;}
-@media(max-width:600px){.game-window-markets{padding:16px;}.game-window-toolbar{gap:12px;}.game-window-row{padding:14px;}.game-window-sides{grid-template-columns:1fr;gap:20px;}.game-window-stats{gap:12px;}.game-window-side .odds-button{max-width:none;}}
+@media(max-width:600px){.game-window-markets{padding:16px;}.game-window-toolbar{gap:12px;}.game-window-row{padding:14px;}.game-window-sides{grid-template-columns:1fr;gap:20px;}.game-window-team-row{gap:10px;}.game-window-total > strong{font-size:22px;}.game-window-side .odds-button{max-width:none;}}

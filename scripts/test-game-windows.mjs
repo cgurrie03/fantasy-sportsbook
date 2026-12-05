@@ -14,8 +14,14 @@ let quotes,windows;
 try{
  windows=gameWindows(players,1,2);
  assert.equal(windows.filter(w=>w.scope==='day').length,6);
- assert.equal(windows.filter(w=>w.scope==='kickoff').length,9);
+ assert.equal(windows.filter(w=>w.scope==='kickoff').length,8);
  assert(windows.find(w=>w.key==='day:2026-12-03').label.startsWith('Thursday'));
+ const afternoon=windows.find(w=>w.key==='kickoff:2026-12-06T21:00:00.000Z');
+ assert.equal(afternoon.away.length,2);assert.equal(afternoon.home.length,2);
+ assert.deepEqual(afternoon.kickoffs,['2026-12-06T21:05:00.000Z','2026-12-06T21:25:00.000Z']);
+ const split=gameWindows([players.find(p=>p.id==='1-5'),players.find(p=>p.id==='2-6')],1,2);assert(split.some(w=>w.scope==='kickoff'));
+ const partial=structuredClone(afternoon);for(const p of [...partial.away,...partial.home])if(p.kickoff===kickoffs[5])p.gameState='post';
+ assert.notEqual(windowState(partial),'final','Afternoon waits for both kickoff groups');
  const sunday=windows.find(w=>w.key==='day:2026-12-06');assert.equal(sunday.away.length,4);
  assert(sunday.away.some(p=>p.kickoff==='2026-12-07T01:20:00Z'),'Sunday night belongs to Sunday in Eastern time');
  assert(!windows.some(w=>[...w.away,...w.home].some(p=>['bench','taxi'].includes(p.id))));
@@ -25,6 +31,7 @@ try{
  assert(quotes.every(q=>q.line===null&&Number.isFinite(q.odds)&&q.metadata.away_player_ids.length&&q.metadata.home_player_ids.length));
  const day=quotes.find(q=>q.metadata.window_key===sunday.key&&q.side==='home');assert(day.odds<0);
  assert.equal(day.metadata.cutoff,'2026-12-06T18:00:00.000Z');
+ const afternoonQuote=quotes.find(q=>q.metadata.window_key===afternoon.key);assert.equal(afternoonQuote.metadata.window_kickoffs.length,2);assert.equal(afternoonQuote.home_projection,24);assert.equal(afternoonQuote.metadata.cutoff,'2026-12-06T21:05:00.000Z');
  assert.equal(day.home_projection,48);assert.equal(day.away_projection,44);
  const after=structuredClone(players);for(const p of after.filter(p=>p.kickoff===kickoffs[4])){p.gameState='post';p.current=10;p.liveProjection=10;}
  const live=matchupWindowQuotes(away,home,'1',after,'2026-12-09T06:00:00Z',p=>p.gameState==='post'?0:1).find(q=>q.metadata.window_key===sunday.key);
@@ -90,6 +97,7 @@ try{
  create function boff_dev_internal.weekly_quote_close_reason(payload jsonb,q jsonb) returns text language plpgsql immutable as $$BEGIN RETURN NULL;END$$;`);
  await db.exec(await fs.readFile('scripts/fixtures/window-contract-before.sql','utf8'));
  const migration=await fs.readFile('visual/server/matchup-game-windows.sql','utf8');await db.exec(migration);await db.exec(migration);
+ const refinement=await fs.readFile('visual/server/combined-afternoon-windows.sql','utf8');await db.exec(refinement);await db.exec(refinement);
  assert.equal((await q("select boff_dev_internal.email_matchup_context($1,2030,1,'{\"kind\":\"matchup_window\"}',false) r",[league]))[0].r,null,'Emails cannot substitute the full matchup score');
  assert.equal((await q("select boff_dev_internal.email_leg_result($1,2030,1,'{\"kind\":\"matchup_window\"}',5) r",[league]))[0].r,null,'Final window scores use their saved evidence');
  const context=(kind,ids)=>({kind,team_id:home,home_team_id:home,away_team_id:away,side:'home',metadata:{window_key:'day:2030-01-06',window_scope:'day',home_player_ids:[ids[0]],away_player_ids:[ids[1]],cutoff_at:'2030-01-07T01:00:00Z'}});
@@ -111,6 +119,13 @@ try{
  const payload={teams:[{id:home,roster_id:1,clockVerified:true},{id:away,roster_id:2,clockVerified:true}],players:[{id:'p',roster:1,lineupIndex:0,kickoff:'2030-01-06T18:00:00Z',clockVerified:true,gameState:'pre',current:0},{id:'q',roster:2,lineupIndex:0,kickoff:'2030-01-06T18:00:00Z',clockVerified:true,gameState:'pre',current:0}]};
  const close=async(payload)=>(await q('select boff_dev_internal.weekly_quote_close_reason($1,$2) r',[payload,a]))[0].r;
  assert.equal(await close(payload),null);
+ const combined={...a,metadata:{...a.metadata,window_scope:'kickoff',window_key:'kickoff:2030-01-06T21:00:00.000Z',window_kickoffs:['2030-01-06T21:05:00Z','2030-01-06T21:25:00Z']}};
+ const combinedPayload=structuredClone(payload);combinedPayload.players[0].kickoff='2030-01-06T21:05:00Z';combinedPayload.players[1].kickoff='2030-01-06T21:25:00Z';
+ const check=async(p,c)=>(await q('select boff_dev_internal.weekly_quote_close_reason($1,$2) r',[p,c]))[0].r;
+ assert.equal(await check(combinedPayload,combined),null);
+ combinedPayload.players[1].kickoff='2030-01-06T22:00:00Z';assert.equal(await check(combinedPayload,combined),'Window Players Or Game State Changed');
+ const legacy={...a,metadata:{...a.metadata,window_scope:'kickoff',window_key:'kickoff:2030-01-06T18:00:00Z'}};assert.equal(await check(payload,legacy),null);
+ assert.equal(await check(combinedPayload,legacy),'Window Players Or Game State Changed','Legacy contracts never expand');
  const done=structuredClone(payload);done.players.forEach(p=>{p.gameState='post';p.current=10;});assert.equal(await close(done),'Window Finished');
  const changed=structuredClone(payload);changed.players[0].lineupIndex=-1;assert.equal(await close(changed),'Window Players Or Game State Changed');
  const bad=structuredClone(payload);bad.players[0].clockVerified=false;assert.equal(await close(bad),'Window Players Or Game State Changed');

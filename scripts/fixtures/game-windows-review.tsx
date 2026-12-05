@@ -6,7 +6,7 @@ import {matchupWindowQuotes} from '/server/window-pricing';
 import {InteractionContext,selectionConflict} from '/src/InteractionPreview';
 import '/src/styles.css';import '/src/refinements.css';import '/src/brand.css';import '/src/design-cleanup.css';
 const m=matchups[0],kickoffs=['2026-12-04T20:00:00Z','2026-12-05T18:00:00Z','2026-12-06T18:00:00Z','2026-12-06T21:05:00Z','2026-12-06T21:25:00Z','2026-12-07T01:20:00Z'];
-const players=kickoffs.flatMap((kickoff,index)=>[m.away,m.home].map((team,side)=>({id:`${side}-${index}`,name:`Starting Player ${side}-${index} With A Long Name`,roster:team.roster_id,lineupIndex:index,kickoff,gameState:index===0?'post':'pre',clockVerified:true,current:index===0?10:0,projection:12,liveProjection:index===0?10:12})));
+const players=kickoffs.flatMap((kickoff,index)=>[m.away,m.home].map((team,side)=>({id:`${side}-${index}`,name:`Starting Player ${side}-${index} With A Long Name`,roster:team.roster_id,lineupIndex:index,position:'QB',nflTeam:'SF',opponent:'DAL',homeAway:'away',seasonAverage:18.4,gamesPlayed:10,headshot:'https://sleepercdn.com/content/nfl/players/thumb/4984.jpg',kickoff,gameState:index===0?'post':'pre',clockVerified:true,current:index===0?10:0,projection:12,liveProjection:index===0?10:12})));
 players.push({...players[0],id:'bench',name:'Bench Player Must Not Appear',lineupIndex:-1});
 document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')??'light';
 history.replaceState({},'', '/1312126153980391424/matchup/'+m.id);

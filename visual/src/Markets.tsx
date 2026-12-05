@@ -1435,7 +1435,7 @@ export function GameWindowMarkets({m,selected,onPick}:{m:Matchup}&SelectionProps
  const windows=gameWindows(source,m.away.roster_id,m.home.roster_id).filter(window=>window.scope===scope);
  return <section className="panel game-window-markets" aria-label="Game Windows">
   <div className="game-window-toolbar"><div className="game-window-title"><h2>Game Windows</h2>
-   <InfoPopover title="Game Window Rules"><p>Only the listed fantasy starters count. Day bets include every kickoff that day; kickoff bets include only that start time. All times are Eastern.</p><p>Player lists are fixed when you place the bet. Ties push. Results wait for those players’ confirmed final scores; rescheduled players remain included.</p></InfoPopover></div>
+   <InfoPopover title="Game Window Rules"><p>Only the listed fantasy starters count. Day bets include every kickoff that day. The 4:05 and 4:25 PM games share one afternoon window; other kickoff times stay separate. All times are Eastern.</p><p>Player lists are fixed when you place the bet. Ties push. Results wait for those players’ confirmed final scores; rescheduled players remain included.</p></InfoPopover></div>
    <div className="filter-wrap" role="tablist" aria-label="Game Window View">{(['day','kickoff'] as const).map(value=><button key={value} role="tab" aria-selected={scope===value} className={'filter-chip '+(scope===value?'active':'')} onClick={()=>setScope(value)}>{value==='day'?'Game Days':'Kickoff Times'}</button>)}</div>
   </div>
   {!windows.length?<p className="muted">No matching windows with starters on both sides.</p>:<div className="game-window-list">{windows.map(window=>{
@@ -1452,9 +1452,10 @@ export function GameWindowMarkets({m,selected,onPick}:{m:Matchup}&SelectionProps
       group:q.metadata.ui_group,matchupId:m.id,matchupLabel:m.away.name+' vs '+m.home.name,windowKey:window.key,
       playerIds:[...window.away,...window.home].map(p=>p.id)}:null;
      return <div className="game-window-side" key={side}>
-      <div className="game-window-team"><Avatar team={team} small/><strong>{team.name}</strong></div>
-      <div className="game-window-stats">{current&&<span>{state==='final'?'Score':'Current Score'} <strong>{windowScore(members).toFixed(1)}</strong></span>}{state!=='final'&&<span>Projected <strong>{windowProjection(members).toFixed(1)}</strong></span>}</div>
-      <ul className="game-window-players">{members.map(player=><li key={player.id}><span>{player.name}</span><small>{player.gameState==='post'?'Final':player.gameState==='in'?'In Progress':'Projected'} <strong>{Number(player.gameState==='post'||player.gameState==='in'?player.current??0:player.projection??0).toFixed(1)}</strong></small></li>)}</ul>
+      <div className="game-window-team-row"><div className="game-window-team"><Avatar team={team} small/><strong>{team.name}</strong></div>
+       <div className="game-window-total" aria-label={team.name+' Window Total'}><span>{state==='final'?'Score':'Projected'}</span><strong>{(state==='final'?windowScore(members):windowProjection(members)).toFixed(1)}</strong>{current&&state!=='final'&&<small>Current Score {windowScore(members).toFixed(1)}</small>}</div>
+      </div>
+      <ul className="game-window-players">{members.map(player=><li key={player.id}><PlayerIdentity player={player as Player}/></li>)}</ul>
       {pick&&!finished&&state!=='unavailable'&&!reason?<OddsButton pick={pick} top="To Score More" selected={selected.some(p=>p.id===pick.id)} onPick={onPick}/>:<span className="game-window-closed">{finished?'Closed':reason??'Prices Updating'}</span>}
      </div>;
     })}</div>

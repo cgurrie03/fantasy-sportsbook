@@ -17,7 +17,7 @@ export function matchupWindowQuotes(away:{id:string;name:string;roster_id:number
    return {ui_id:group+':'+side,ui_group:group,matchup_key:matchup,kind:'matchup_window',side,line:null,
     odds:Math.sign(n)*Math.max(100,Math.round(Math.abs(n)/10)*10),label:`${team.name} · ${window.label}`,subject:window.label,
     team_id:team.id,home_team_id:home.id,away_team_id:away.id,home_projection:b,away_projection:a,boost_pct:0,featured:'',
-    metadata:{window_key:window.key,window_scope:window.scope,window_label:window.label,window_start:window.start,
+    metadata:{window_key:window.key,window_scope:window.scope,window_label:window.label,window_start:window.start,window_kickoffs:window.kickoffs,
      home_player_ids:bIds,away_player_ids:aIds,home_team_name:home.name,away_team_name:away.name,live,
      cutoff:reason?'2000-01-01T00:00:00Z':deadline,cutoff_at:reason?'2000-01-01T00:00:00Z':deadline,
      ...(reason?{close_reason:reason}:{})}};
