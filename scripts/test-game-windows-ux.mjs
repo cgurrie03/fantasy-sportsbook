@@ -40,6 +40,9 @@ try{
   await page.evaluate(()=>window.__windowPhase('in'));
   await one.getByText('In Progress',{exact:true}).first().waitFor();
   assert((await one.textContent()).includes('Current Score'));
+  await page.evaluate(()=>window.__windowTrailing());
+  await one.getByText('Betting Closed',{exact:true}).waitFor();
+  assert.equal(await one.getByRole('button').count(),0,'A finished side already trailing is closed without declaring a settled winner');
   await page.evaluate(()=>window.__windowPhase('post'));
   await one.getByText('Closed',{exact:true}).first().waitFor();assert.equal(await one.getByRole('button').count(),0);
   await market.getByRole('button',{name:'About Game Window Rules',exact:true}).click();

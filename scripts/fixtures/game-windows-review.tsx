@@ -16,6 +16,7 @@ function Fixture(){
   .map(q=>({...q,id:q.ui_id,active:true,metadata:{...q.metadata,quote_key:q.ui_id,ui_group:q.ui_group,ui_id:q.ui_id}}));
  (window as any).__boffLive={leagueId:'fixture',board:{market_week:13},book:{valid_until:'2099-01-01',payload:{players,teams:[m.away,m.home],positions:[],week:13}},user:{id:'fixture',teamId:m.away.id},quotes};
  (window as any).__windowPhase=(phase:string)=>{for(const p of players.filter(p=>p.kickoff==='2026-12-06T18:00:00Z')){p.gameState=phase;p.current=phase==='pre'?0:15;p.liveProjection=phase==='post'?15:20;}setVersion(v=>v+1);};
+ (window as any).__windowTrailing=()=>{const members=players.filter(p=>p.kickoff==='2026-12-06T18:00:00Z');members[0].gameState='post';members[0].current=10;members[0].liveProjection=10;members[1].gameState='in';members[1].current=11;members[1].liveProjection=15;setVersion(v=>v+1);};
  return <InteractionContext.Provider value={{enabled:true,conflicts:true,selected,explain:setMessage}}><main style={{maxWidth:1180,padding:20,margin:'auto'}} data-version={version}>
   <div aria-label="Selected Window Bets">{selected.length} Selected</div><p role="status">{message}</p>
   <MatchupDetail id={m.id} selected={selected} onPick={pick=>{const conflict=selectionConflict(pick,selected);if(conflict)setMessage(conflict);else setSelected(current=>current.some(p=>p.id===pick.id)?current.filter(p=>p.id!==pick.id):[...current,pick]);}} onInfo={()=>{}} onMatch={()=>{}} onOffer={()=>{}} used={[]}/>

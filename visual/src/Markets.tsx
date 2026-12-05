@@ -1443,7 +1443,7 @@ export function GameWindowMarkets({m,selected,onPick}:{m:Matchup}&SelectionProps
    const quotes=(live()?.quotes??[]).filter((q:any)=>q.kind==='matchup_window'&&q.matchup_key===m.id&&q.metadata?.window_key===window.key);
    const reason=quotes.find((q:any)=>q.metadata?.close_reason)?.metadata?.close_reason;
    const current=state!=='pregame';
-   const winner=finished?windowScore(window.away)===windowScore(window.home)?'Tied':(windowScore(window.away)>windowScore(window.home)?m.away.name:m.home.name)+' Wins':null;
+   const winner=state==='final'?windowScore(window.away)===windowScore(window.home)?'Tied':(windowScore(window.away)>windowScore(window.home)?m.away.name:m.home.name)+' Wins':state==='decided'?'Betting Closed':null;
    return <article className="game-window-row" key={window.key}>
     <div className="game-window-heading"><h3>{window.label}</h3><span>{winner??(state==='live'?'In Progress':state==='unavailable'?'Awaiting Data':reason?'Closed':'')}</span></div>
     <div className="game-window-sides">{(['away','home'] as const).map(side=>{
