@@ -241,7 +241,7 @@
 .game-window-closed {font-size:12px;color:var(--muted);min-height:30px;display:flex;align-items:center;}
 @media(max-width:600px){.game-window-markets{padding:16px;}.game-window-toolbar{gap:12px;}.game-window-row{padding:14px;}.game-window-sides{grid-template-columns:1fr;gap:20px;}.game-window-team-row{gap:10px;}.game-window-total > strong{font-size:22px;}.game-window-side .odds-button{max-width:none;}}
 /* Ticket monitoring: aligned comparisons within each accepted selection. */
-.bet-monitor{grid-column:1/-1;min-width:0;display:grid;gap:10px;margin-top:9px;font-size:12px;line-height:1.45;white-space:normal}
+.bet-monitor{grid-column:1/-1;min-width:0;display:grid;gap:6px;margin-top:6px;padding-left:6px;font-size:12px;line-height:1.35;white-space:normal}
 .bet-monitor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0}
 .bet-monitor-identity{display:flex;align-items:center;gap:8px;min-width:0}
 .bet-monitor-identity>div{min-width:0}
@@ -254,7 +254,7 @@
 .bet-monitor-metrics{display:flex;flex-wrap:wrap;gap:10px 20px}
 .bet-monitor-note{margin:0;color:var(--muted);overflow-wrap:anywhere}
 .grouped-picks .slip-selection .bet-monitor{grid-row:auto;grid-column:1/-1;min-width:0}
-@media(max-width:480px){.bet-monitor-row{gap:8px}.bet-monitor-avatar{display:none}.bet-monitor-numbers{grid-template-columns:48px 56px;gap:6px}.bet-monitor-name{font-size:11px}}
+@media(max-width:480px){.bet-monitor-row{gap:8px}.bet-monitor-avatar{display:block;width:22px;height:22px}.bet-monitor-identity{gap:5px}.bet-monitor-numbers{grid-template-columns:48px 56px;gap:6px}.bet-monitor-name{font-size:11px}}
 .ticket-card .ticket-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px}
 .ticket-footer .ticket-financials{display:flex;gap:10px 20px;flex-wrap:wrap;min-width:0;font-size:12px}
 .ticket-footer .ticket-financials>span{white-space:nowrap}
@@ -265,3 +265,5 @@
 .ticket-receipt-meta>small:first-child{min-width:0;overflow-wrap:anywhere}.ticket-receipt-meta>small:last-child{white-space:nowrap}
 @media(max-width:480px){.ticket-footer .ticket-financials{font-size:11px;gap:6px 12px}.ticket-card .ticket-footer .ticket-share{font-size:10px;gap:4px}.ticket-footer .ticket-share svg{width:13px;height:13px}}
 .grouped-picks:not(.draft-picks) .slip-selection{align-items:flex-start}
+
+.bet-monitor-margin{margin-left:4px;font-size:10px;font-weight:500;color:var(--muted);white-space:normal}

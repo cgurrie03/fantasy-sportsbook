@@ -52,6 +52,16 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
   // Explicit entity flags take precedence over the legacy whole-week final flag.
   const playerFinal=(id:string)=>!!results.players[id]&&(results.players[id].final??results.final);
   const teamFinal=(id:string|null)=>!!id&&!!results.teams[id]&&(results.teams[id].final??results.final);
+  // A confirmed qualifying team proves an existential outcome even while other
+  // teams still have players left. The opposite selection is then lost too.
+  if(['weekly_any_below_100','weekly_any_200'].includes(c.kind)){
+    const rows=Object.entries(results.teams),expected=c.metadata?.expected_team_count;
+    if(!Number.isInteger(expected)||expected!<1||rows.length!==expected||rows.some(([,t])=>!Number.isFinite(t.points)))
+      return pending('Complete league scores are required for this special.');
+    if(!['yes','no'].includes(c.side))return pending('Accepted Yes/No selection is missing.');
+    const qualifying=rows.find(([id,t])=>teamFinal(id)&&(c.kind==='weekly_any_below_100'?t.points<100:t.points>=200));
+    if(qualifying){const [,t]=qualifying;return {id:leg.id,status:c.side==='yes'?'WON':'LOST',actual_value:t.points,evidence:`${t.name} finished with ${t.points.toFixed(2)}.`};}
+  }
   const ids=['position_group','matchup_window'].includes(c.kind)?[...(c.metadata?.home_player_ids??[]),...(c.metadata?.away_player_ids??[])]:
     c.kind==='player_h2h'?[c.metadata?.player_id??'',c.metadata?.opponent_player_id??'']:
     c.kind.startsWith('player_')?[c.metadata?.player_id??'']:null;

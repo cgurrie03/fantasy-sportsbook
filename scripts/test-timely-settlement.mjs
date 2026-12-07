@@ -38,6 +38,22 @@ const read=async(url)=>{
 };
 assert.equal(await settleDevWeeks(db,{week:12,season:2026},[{week:12,status:'complete'},{week:12,status:'pre_game'}],read),1);
 assert.equal(calls[0].p_results[0].status,'LOST');assert.equal(calls[0].p_results[1].status,'OPEN');
+
+// Existential specials settle once a final, qualifying team proves the outcome.
+const below=leg('weekly_any_below_100','special','yes',null),over=leg('weekly_any_200','special','yes',null);
+const leagueResults={final:false,players:{},teams:{a:{name:'Finished Team',points:99,final:true},b:{name:'Still Playing',points:0,final:false},c:{name:'Other Team',points:150,final:true}}};
+assert.equal(settleLeg(below,leagueResults).status,'WON');
+assert.equal(settleLeg({...below,settlement_context:{...below.settlement_context,side:'no'}},leagueResults).status,'LOST');
+assert.equal(settleLeg(below,{...leagueResults,teams:{...leagueResults.teams,a:{...leagueResults.teams.a,final:false}}}).status,'OPEN');
+assert.equal(settleLeg(below,{...leagueResults,teams:{...leagueResults.teams,a:{...leagueResults.teams.a,points:100}}}).status,'OPEN');
+assert.equal(settleLeg(over,{...leagueResults,teams:{...leagueResults.teams,a:{...leagueResults.teams.a,points:200}}}).status,'WON');
+assert.equal(settleLeg(over,{...leagueResults,teams:{...leagueResults.teams,a:{...leagueResults.teams.a,points:220,final:false}}}).status,'OPEN');
+assert.equal(settleLeg(below,{...leagueResults,teams:{a:leagueResults.teams.a}}).status,'OPEN','Incomplete field cannot settle');
+const specialTicket={...ticket,ticket_legs:[{...below,status:'OPEN',settlement_context:{...below.settlement_context,metadata:{expected_team_count:2}}}]};
+let specials=[];
+const specialDb=async(path,method,body)=>path==='rpc/dev_weekly_settlement_candidates'?[specialTicket]:path==='rpc/settle_dev_ticket'?(specials.push(body),{status:'WON'}):db(path,method,body);
+assert.equal(await settleDevWeeks(specialDb,{week:12,season:2026},[{week:12,status:'complete'},{week:12,status:'pre_game'}],read),1);
+assert.equal(specials[0].p_results[0].status,'WON','Sunday-finished team qualifies without Monday results');
 const board=createEmailBoard({teams:[]},[],'https://example.test','/123',undefined,'exact league CASE');
 board.edition={performance:{Won:2,Lost:1,'Still Open':0,'Pushed Or Voided':0},tickets:[{id:'12345678-1234-1234-1234-123456789012',status:'WON',stake:10,odds:264,actualReturn:36.4,potentialReturn:36.4,legs:[{selection:'P 10+',status:'WON',odds:100}]}]};
 const message=renderNotificationEmail('recap',true,{Week:12},board.origin,board.path,board.leagueName,board);

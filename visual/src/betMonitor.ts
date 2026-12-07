@@ -1,5 +1,5 @@
 import type {Pick} from './model';
-export type MonitorRow={name:string;avatar?:string;current?:number;projected?:number;final:boolean;info?:string};
+export type MonitorRow={name:string;avatar?:string;current?:number;projected?:number;final:boolean;info?:string;annotation?:string};
 export type BetMonitor={rows:MonitorRow[];metrics:{label:string;value:number}[];note?:string};
 const numeric=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)?value:undefined;
 const shortEvidence=(text:string)=>text.replace(/Â/g,'').replace(/\s*A tie pushes the leg\.?/gi,'').split(';')[0].replace(/\. (Milestone|Accepted|Tied projections).*$/,'');
@@ -8,7 +8,11 @@ export function betMonitor(p:Pick,data:any):BetMonitor{
  const currentWeek=data&&p.sourceWeek===Number(data.board?.market_week)&&(!p.sourceSeason||p.sourceSeason===Number(data.book?.payload?.season));
  const payload=currentWeek?data.book?.payload:null,teams:any[]=payload?.teams??[],players:any[]=payload?.players??[];
  const addTeam=(t:any)=>{if(t)output.rows.push({name:t.name,avatar:t.avatar,current:numeric(t.observed),projected:t.finished?undefined:numeric(t.currentProjection??t.projection),final:t.finished===true});};
- const addPlayer=(id:string)=>{const player=players.find(t=>t.id===id);if(player)output.rows.push({name:player.name,avatar:player.headshot,current:numeric(player.current),projected:player.gameState==='post'?undefined:numeric(player.liveProjection??player.projection),final:player.gameState==='post',info:[player.position,player.nflTeam,player.opponent&&`${player.homeAway==='away'?'@':'vs.'} ${player.opponent}`].filter(Boolean).join(' · ')});};
+ const addPlayer=(id:string)=>{const player=players.find(t=>t.id===id);if(player){
+  const kickoff=Date.parse(player.kickoff??'');
+  const gameTime=Number.isFinite(kickoff)?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(kickoff):null;
+  output.rows.push({name:player.name,avatar:player.headshot,current:numeric(player.current),projected:player.gameState==='post'?undefined:numeric(player.liveProjection??player.projection),final:player.gameState==='post',info:[player.position,player.nflTeam,player.opponent&&`${player.homeAway==='away'?'@':'vs.'} ${player.opponent}`,gameTime,player.gameState==='in'?'In Progress':null].filter(Boolean).join(' · ')});
+ }};
  const team=(id:string)=>teams.find(t=>t.id===id);
  const actual=numeric(p.actualValue);
  if(kind.startsWith('player_')){
@@ -71,6 +75,15 @@ export function betMonitor(p:Pick,data:any):BetMonitor{
    }
    else output.note=evidence;
    if(['spread','winning_margin'].includes(kind)&&actual!==undefined)output.metrics.push({label:'Winning Margin',value:actual});
+  }
+ }
+ if(kind==='spread'&&output.rows.length===2&&output.rows.every(r=>numeric(r.current)!==undefined)&&p.line!=null){
+  const a=output.rows[0].current!,b=output.rows[1].current!,leader=a>b?0:b>a?1:null;
+  if(leader!==null){
+   const selectedId=p.teamId??c.team_id,selectedIndex=currentWeek?selectedId===c.away_team_id?0:1:0;
+   const handicap=leader===selectedIndex?p.line:-p.line,margin=Math.abs(a-b);
+   output.rows[leader].annotation=`${handicap>0?'+':''}${handicap} · ${output.rows.every(r=>r.final)?'Won By':'Leads By'} ${margin.toFixed(2)}`;
+   output.metrics=output.metrics.filter(m=>m.label!=='Winning Margin');
   }
  }
  if(!output.rows.length&&!output.metrics.length&&!output.note)output.note=settled?shortEvidence(p.result?.summary??''):'Awaiting Score Update';
