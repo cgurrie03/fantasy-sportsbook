@@ -1,5 +1,6 @@
 import {candidates,lineupWithReplacements,score} from './line-model.ts';
 import {matchupWindowQuotes} from './window-pricing.ts';
+import {milestoneLines} from './milestone-lines.ts';
 const LEAGUE='1312126153980391424';
 const half=(n:number)=>Math.floor(n)+.5;
 const spreadHalf=(n:number)=>Math.floor(Math.abs(n))+.5;
@@ -131,7 +132,7 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
     quotes.push({ui_id:uiId,ui_group:group,matchup_key:matchup,kind,side,line:null,odds:price(p),label,
      subject:kind==='position_group'?`Starting ${slot}s`:`${awayPlayers[0].name} vs ${homePlayers[0].name}`,
      team_id:team.id,home_team_id:home.id,away_team_id:away.id,home_projection:b,away_projection:a,boost_pct:0,featured:'',
-     metadata:{...(kind==='position_group'?{away_player_ids:aIds,home_player_ids:bIds}:{player_id:bIds[0],opponent_player_id:aIds[0]}),slot,live,cutoff:reason?'2000-01-01T00:00:00Z':deadline,cutoff_at:reason?'2000-01-01T00:00:00Z':deadline,...(reason?{close_reason:reason}:{})}});
+     metadata:{...(kind==='position_group'?{away_player_ids:aIds,home_player_ids:bIds}:{player_id:bIds[0],opponent_player_id:aIds[0],player_name:homePlayers[0].name,opponent_player_name:awayPlayers[0].name}),slot,live,cutoff:reason?'2000-01-01T00:00:00Z':deadline,cutoff_at:reason?'2000-01-01T00:00:00Z':deadline,...(reason?{close_reason:reason}:{})}});
    }
   };
   league.roster_positions.forEach((slot:string,index:number)=>{
@@ -156,13 +157,13 @@ export async function buildDevBook(dbTeams:any[], requestedWeek?:number, refresh
      ui_group:group,variant_key:`${group}:${line}`,matchup_key:matchup,kind,side,line,odds:price(probability),
      label:`${player.name} · ${label} Fantasy Points`,subject:player.name,team_id:team.id,
      home_team_id:home.id,away_team_id:away.id,boost_pct:0,featured:'',
-     metadata:{player_id:player.id,cutoff:player.kickoff,cutoff_at:player.kickoff}});
+     metadata:{player_id:player.id,player_name:player.name,cutoff:player.kickoff,cutoff_at:player.kickoff}});
    };
    for(const side of ['over','under']){
     const probability=normal((side==='over'?player.projection-target:target-player.projection)/deviation);
     addProp('player_points',side,target,`${side==='over'?'Over':'Under'} ${target}`,probability);
    }
-   for(const line of [10,15,20,25]) addProp('player_milestone','at_least',line,`${line}+`,
+   for(const line of milestoneLines(player.projection)) addProp('player_milestone','at_least',line,`${line}+`,
     normal((player.projection-line)/deviation));
   }
  }

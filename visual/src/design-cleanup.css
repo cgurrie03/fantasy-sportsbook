@@ -240,3 +240,28 @@
 .game-window-side .odds-button {width:100%;max-width:160px;min-height:44px;}
 .game-window-closed {font-size:12px;color:var(--muted);min-height:30px;display:flex;align-items:center;}
 @media(max-width:600px){.game-window-markets{padding:16px;}.game-window-toolbar{gap:12px;}.game-window-row{padding:14px;}.game-window-sides{grid-template-columns:1fr;gap:20px;}.game-window-team-row{gap:10px;}.game-window-total > strong{font-size:22px;}.game-window-side .odds-button{max-width:none;}}
+/* Ticket monitoring: aligned comparisons within each accepted selection. */
+.bet-monitor{grid-column:1/-1;min-width:0;display:grid;gap:10px;margin-top:9px;font-size:12px;line-height:1.45;white-space:normal}
+.bet-monitor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0}
+.bet-monitor-identity{display:flex;align-items:center;gap:8px;min-width:0}
+.bet-monitor-identity>div{min-width:0}
+.bet-monitor-name{display:block;color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.bet-monitor-info,.bet-monitor-numbers>div>span,.bet-monitor-metrics>div>span{display:block;color:var(--muted);font-size:10px;font-weight:400}
+.bet-monitor-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.bet-monitor-numbers{display:grid;grid-template-columns:58px 64px;gap:8px;text-align:right;font-variant-numeric:tabular-nums}
+.bet-monitor-numbers>div:only-child{grid-column:2}
+.bet-monitor-numbers b,.bet-monitor-metrics b{color:var(--text);font-size:12px;white-space:nowrap}
+.bet-monitor-metrics{display:flex;flex-wrap:wrap;gap:10px 20px}
+.bet-monitor-note{margin:0;color:var(--muted);overflow-wrap:anywhere}
+.grouped-picks .slip-selection .bet-monitor{grid-row:auto;grid-column:1/-1;min-width:0}
+@media(max-width:480px){.bet-monitor-row{gap:8px}.bet-monitor-avatar{display:none}.bet-monitor-numbers{grid-template-columns:48px 56px;gap:6px}.bet-monitor-name{font-size:11px}}
+.ticket-card .ticket-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px}
+.ticket-footer .ticket-financials{display:flex;gap:10px 20px;flex-wrap:wrap;min-width:0;font-size:12px}
+.ticket-footer .ticket-financials>span{white-space:nowrap}
+.ticket-card .ticket-footer .ticket-share{grid-column:2;grid-row:1;justify-self:end;margin:0;white-space:nowrap}
+.ticket-card .ticket-footer .ticket-placed{grid-column:1;grid-row:2;min-width:0;overflow-wrap:anywhere;margin:0;font-size:10px}
+.ticket-card .ticket-footer .ticket-short-id{grid-column:2;grid-row:2;text-align:right;margin:0;font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ticket-receipt-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;color:var(--muted)}
+.ticket-receipt-meta>small:first-child{min-width:0;overflow-wrap:anywhere}.ticket-receipt-meta>small:last-child{white-space:nowrap}
+@media(max-width:480px){.ticket-footer .ticket-financials{font-size:11px;gap:6px 12px}.ticket-card .ticket-footer .ticket-share{font-size:10px;gap:4px}.ticket-footer .ticket-share svg{width:13px;height:13px}}
+.grouped-picks:not(.draft-picks) .slip-selection{align-items:flex-start}

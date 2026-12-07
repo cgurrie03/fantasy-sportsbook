@@ -54,11 +54,6 @@ export function GroupedPicks({
                   )}{" "}
                   {price(p.odds)}
                 </span>
-                {p.result?.summary &&
-                  !(
-                    p.result.status === "Open" &&
-                    p.result.summary === "Awaiting Final Confirmation"
-                  ) && <p className="leg-result">{p.result.summary}</p>}
                 {!onRemove && p.result && <PickProgress pick={p} />}
               </div>
               {onRemove && (

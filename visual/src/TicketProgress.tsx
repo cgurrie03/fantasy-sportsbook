@@ -1,9 +1,11 @@
 import {live} from "./live";
-import { league, teams, matchups, profileTeam } from "./model";
+import {betMonitor} from "./betMonitor";
+import {useState} from "react";
+import { league, teams, profileTeam } from "./model";
 import type { Pick, Ticket } from "./model";
 export function PickProgress({ pick: p }: { pick: Pick }) {
-  if (p.result && p.result.status !== "Open") return null;
-  if (p.kind === "future") {
+
+  if (p.kind === "future" && (!p.result||p.result.status=== "Open")) {
     if (p.line == null || !(p.family==="future_win_total"||p.id.startsWith("future-wins-")))
       return <small className="progress-pending">Season Outcome Pending</small>;
     const t = teams.find((t) => p.teamId === t.id) || profileTeam,
@@ -38,47 +40,23 @@ export function PickProgress({ pick: p }: { pick: Pick }) {
       </div>
     );
   }
-  if (p.kind === "player" || p.kind === "player-group")
-    return (
-      <small className="progress-pending">
-        {p.kind === "player-group"
-          ? "Position Group Progress Awaiting Source"
-          : "Player Progress Awaiting Source"}
-      </small>
-    );
-  const m = matchups.find((m) => m.id === p.matchupId);
-  if (!m) return null;
-  const score = (roster: number) =>
-    league.finalScores.find((s) => s.roster === roster)?.points || 0;
-  const sourceTeams = live()?.book.payload.teams;
-  const involved = p.family==="match_total" ? [m.away,m.home] : [p.teamId===m.home.id?m.home:m.away];
-  const states = involved.map(team=>sourceTeams?.find((row: {id:string})=>row.id===team.id));
-  const finished = !!live() && states.every(team=>team?.finished===true);
-  const forecast = involved.reduce((total,team)=>{
-    const state=sourceTeams?.find((row: {id:string})=>row.id===team.id);
-    return total+Number(state?.currentProjection ?? (team.id===m.home.id?m.homeProjection:m.awayProjection));
-  },0);
-  const value =
-    p.family === "match_total"
-      ? score(m.away.roster_id) + score(m.home.roster_id)
-      : score(p.teamId === m.home.id ? m.home.roster_id : m.away.roster_id);
-  return (
-    <div className="leg-progress">
-      <div className="leg-score-values">
-        <span>
-          {p.family==="match_total"?"Total":"Score"} <b>{value.toFixed(2)}</b>
-        </span>
-        {!finished&&<span>
-          Remaining <b>{live()?Math.max(0,forecast-value).toFixed(2):"0.0"}</b>
-        </span>}
-        {!finished&&<span>
-          Forecast <b>{(live()?forecast:value).toFixed(2)}</b>
-        </span>}
-      </div>
-      {!live()&&<small>Awaiting Final Confirmation · Archived Scores</small>}
-    </div>
-  );
+  const monitor=betMonitor(p,live());
+  return <div className="bet-monitor" aria-label="Bet Progress">
+    {monitor.rows.map((row,index)=><div className="bet-monitor-row" key={index}>
+      <div className="bet-monitor-identity"><MonitorPicture src={row.avatar}/><div><span className="bet-monitor-name">{row.name}</span>{row.info&&<span className="bet-monitor-info">{row.info}</span>}</div></div>
+      <div className="bet-monitor-numbers"><div><span>{row.final?'Final':'Score'}</span><b>{row.current?.toFixed(2)??'—'}</b></div>{!row.final&&<div><span>Projected</span><b>{row.projected?.toFixed(2)??'—'}</b></div>}</div>
+    </div>)}
+    {!!monitor.metrics.length&&<div className="bet-monitor-metrics">{monitor.metrics.map(metric=><div key={metric.label}><span>{metric.label}</span><b>{metric.label.includes('Teams')?metric.value:metric.value.toFixed(2)}</b></div>)}</div>}
+    {monitor.note&&<p className="bet-monitor-note">{monitor.note}</p>}
+  </div>;
 }
+function MonitorPicture({src}:{src?:string}){
+ const [failed,setFailed]=useState(false);
+ if(!src||failed)return null;
+ const url=/^https:\/\//.test(src)?src:'https://sleepercdn.com/avatars/thumbs/'+src;
+ return <img className="bet-monitor-avatar" src={url} alt="" loading="lazy" onError={()=>setFailed(true)}/>;
+}
+
 export function TicketProgress({ ticket }: { ticket: Ticket }) {
   return (
     <>

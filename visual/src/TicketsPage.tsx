@@ -1,3 +1,4 @@
+import {TicketFooter} from './TicketFooter';
 import { useEffect, useState } from "react";
 import {isDevelopment} from './environment';
 import {bookSection,live,receipt} from './live';
@@ -257,7 +258,6 @@ export function TicketsPage({
                     </strong>
                   )}
                   <span className="ticket-list-identity">
-                    <small title={t.id}>{t.id.length > 12 ? t.id.slice(0, 8) : t.id}</small>
                     <Badge>{t.status}</Badge>
                   </span>
                   {!single && <Icon name="chevron" size={17} />}
@@ -292,11 +292,6 @@ export function TicketsPage({
               )}
               {single && (
                 <div className="single-ticket-result">
-                  {t.picks[0].result?.summary &&
-                    t.picks[0].result.summary !==
-                      "Awaiting Final Confirmation" && (
-                      <p className="leg-result">{t.picks[0].result.summary}</p>
-                    )}
                   <PickProgress pick={t.picks[0]} />
                 </div>
               )}
@@ -308,37 +303,7 @@ export function TicketsPage({
                   <GroupedPicks picks={t.picks} compact />
                 </div>
               )}
-              <div className="ticket-card-bottom">
-                <span>
-                  Stake <b>{money(t.stake)}</b>
-                </span>
-                {t.status !== "Lost" && (
-                  <span>
-                    {t.status === "Open"
-                      ? "Potential Return"
-                      : t.status === "Push"
-                        ? "Stake Returned"
-                        : "Return"}{" "}
-                    <b>
-                      {money(
-                        t.status === "Open"
-                          ? t.stake * decimal(ticketOdds(t))
-                          : ticketReturn(t),
-                      )}
-                    </b>
-                  </span>
-                )}
-                <small>{t.created}</small>
-                {(single || isExpanded) && (
-                  <button
-                    className="text-button ticket-share"
-                    onClick={() => onTicket(t, true)}
-                  >
-                    <Icon name="share" size={15} />
-                    {t.status === "Won" ? "Share This Win" : "Share Ticket"}
-                  </button>
-                )}
-              </div>
+              <TicketFooter ticket={t} onShare={single||isExpanded?()=>onTicket(t,true):undefined}/>
             </article>
           );
         })}

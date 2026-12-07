@@ -57,6 +57,10 @@ export type Pick = {
   matchupLabel?: string;
   playerIds?: string[];
   windowKey?: string;
+  sourceWeek?: number;
+  sourceSeason?: number;
+  settlementContext?: any;
+  actualValue?: number | null;
 };
 export type Ticket = {
   walletId?: string;

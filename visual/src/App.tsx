@@ -1462,9 +1462,7 @@ export default function App() {
                       </span>
                     )}
                   </div>
-                  <p className="share-disclaimer">
-                    Ticket ID {ticket.id}
-                  </p>
+                  <div className="ticket-receipt-meta"><small>{ticket.created}</small><small title={ticket.id}>#{ticket.id.length>12?ticket.id.slice(0,8):ticket.id}</small></div>
                 </div>
                 <div className="form-actions receipt-actions">
                   <a className="button secondary" href={`sms:${/iPhone|iPad|iPod/i.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(shareText)}`}>Text</a>
