@@ -3,6 +3,7 @@ import {auth,live} from "./live";
 import {Badge,Modal,InfoPopover} from "./ui";
 import {routeUrl} from "./routing";
 import {managerStatus} from '../../api/_lib/manager-status';
+import {isDevelopment} from './environment';
 
 type CoManager={id:string;name:string;avatar?:string;accountId?:string;member?:string;walletStatus?:string;walletInitialized?:boolean;departed?:boolean};
 type TeamMapping={teamId:string;team:string;memberId:string|null;member:string|null;role:string|null;
@@ -58,6 +59,7 @@ export function CommissionerMembers(){
   const personKey=(row:TeamMapping)=>row.teamId+":"+(row.coManager?.id??"primary");
   const roleLabel=(row:TeamMapping)=>managerStatus(!!row.coManager,row.coManagers?.filter(person=>!person.departed).length??0,!!row.sleeperId);
   async function resendVerification(account:string){
+    if(isDevelopment){setMessage('Verification delivery is disabled in Development.');return;}
     if(resending)return;
     setMessage("");setResending(account);
     try{
@@ -112,7 +114,7 @@ export function CommissionerMembers(){
       <h3>Pending Email Verifications</h3>
       {verifications.map(row=><div className="member-row" key={row.id}>
         <div><strong>{row.team}</strong><small>{row.emailHint}</small></div>
-        <button className="button secondary" disabled={resending!==null} onClick={()=>void resendVerification(row.id)}>
+        <button className="button secondary" disabled={isDevelopment||resending!==null} title={isDevelopment?'Verification delivery is disabled in Development.':undefined} onClick={()=>void resendVerification(row.id)}>
           {resending===row.id?"Requesting…":"Resend Verification"}
         </button>
       </div>)}

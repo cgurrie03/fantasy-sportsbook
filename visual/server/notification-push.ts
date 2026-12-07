@@ -13,6 +13,8 @@ export async function ensurePushKeys(db:DatabaseRequest):Promise<PushKeys>{
 }
 
 export async function deliverPush(db:DatabaseRequest,leagueId:string,eventKey:string,device:PushDevice,keys:PushKeys,title:string,origin='https://sportsbook.coopergurrie.com'){
+ // Development captures communications; it must never contact push providers.
+ if(origin!=='https://sportsbook.coopergurrie.com')return;
  const endpoint=new URL(device.endpoint);
  if(endpoint.protocol!=="https:"||endpoint.port||endpoint.username||endpoint.password||
   !/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/.test(endpoint.hostname))return;

@@ -282,7 +282,7 @@ Deno.serve(async(req:Request)=>{
  if(!productionPolicy||productionPolicy.notificationsEnabled)try{
   const leagueId="13121261-5398-4391-8240-000000000003";
   const events=await db("rpc/dev_notification_candidates","POST",{p_league:leagueId});
-  const keys=events.some((event:any)=>event.devices?.length)?await ensurePushKeys(db):null;
+  const keys=runtime.name==='production'&&events.some((event:any)=>event.devices?.length)?await ensurePushKeys(db):null;
   const origin=runtime.origin,path="/"+LEAGUE;
   const emailBoard=events.some((event:any)=>event.email)?await Promise.all([
    db(`dev_current_book?league_id=eq.${leagueId}&select=payload`).then(rows=>rows[0]?.payload??{}).catch(()=>({})),
