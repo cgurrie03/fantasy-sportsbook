@@ -8,6 +8,9 @@ try{
  for(const width of [1440,390,320])for(const theme of ['light','dark']){
   const page=await browser.newPage({viewport:{width,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.request().resourceType()==='image'?r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="#c7b270"/><circle cx="24" cy="17" r="10" fill="#1d4035"/><path d="M6 48a18 18 0 0 1 36 0" fill="#1d4035"/></svg>'}):r.abort());await page.goto(origin+'/test-results/bet-monitor-review.html?theme='+theme);
   await page.getByLabel('Bet Progress').first().waitFor();assert.equal(await page.locator('.bet-monitor').count(),8);
+  assert.equal(await page.locator('.h2h-pick-label>span').first().textContent(),'Jaxon Smith-Njigba To Score More');assert.equal(await page.locator('.h2h-pick-opponent').textContent(),'vs. Jacory Croskey-Merritt');
+  assert(await page.locator('.bet-monitor-outcome').first().evaluate(el=>el.getBoundingClientRect().top>=el.previousElementSibling.getBoundingClientRect().bottom-1),'Spread outcome on its own line');
+  assert(await page.locator('.bet-monitor-time').first().evaluate(el=>el.getBoundingClientRect().top>=el.previousElementSibling.getBoundingClientRect().bottom-1),'Game time on its own line');
   assert.equal(await page.locator('.bet-monitor-avatar:visible').count(),2,'Player photos remain visible on mobile');assert((await page.locator('body').textContent()).includes('8:15'));
 
   assert(!(await page.locator('body').textContent()).includes('Remaining'));assert(!(await page.locator('body').textContent()).includes('tie pushes'));

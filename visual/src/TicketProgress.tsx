@@ -43,7 +43,7 @@ export function PickProgress({ pick: p }: { pick: Pick }) {
   const monitor=betMonitor(p,live());
   return <div className="bet-monitor" aria-label="Bet Progress">
     {monitor.rows.map((row,index)=><div className="bet-monitor-row" key={row.name+index}>
-      <div className="bet-monitor-identity"><MonitorPicture src={row.avatar}/><div><span className="bet-monitor-name">{row.name}{row.annotation&&<span className="bet-monitor-margin"> {row.annotation}</span>}</span>{row.info&&<span className="bet-monitor-info">{row.info}</span>}</div></div>
+      <div className="bet-monitor-identity"><MonitorPicture src={row.avatar}/><div><span className="bet-monitor-name">{row.name}{row.annotation&&<span className="bet-monitor-margin"> {row.annotation}</span>}</span>{row.outcome&&<span className="bet-monitor-outcome">{row.outcome}</span>}{row.info&&<span className="bet-monitor-info">{row.info}</span>}{row.gameTime&&<span className="bet-monitor-time">{row.gameTime}</span>}</div></div>
       <div className="bet-monitor-numbers"><div><span>{row.final?'Final':'Score'}</span><b>{row.current?.toFixed(2)??'—'}</b></div>{!row.final&&<div><span>Projected</span><b>{row.projected?.toFixed(2)??'—'}</b></div>}</div>
     </div>)}
     {!!monitor.metrics.length&&<div className="bet-monitor-metrics">{monitor.metrics.map(metric=><div key={metric.label}><span>{metric.label}</span><b>{metric.label.includes('Teams')?metric.value:metric.value.toFixed(2)}</b></div>)}</div>}

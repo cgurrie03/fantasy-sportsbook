@@ -1,5 +1,5 @@
 import type {Pick} from './model';
-export type MonitorRow={name:string;avatar?:string;current?:number;projected?:number;final:boolean;info?:string;annotation?:string};
+export type MonitorRow={name:string;avatar?:string;current?:number;projected?:number;final:boolean;info?:string;annotation?:string;outcome?:string;gameTime?:string};
 export type BetMonitor={rows:MonitorRow[];metrics:{label:string;value:number}[];note?:string};
 const numeric=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)?value:undefined;
 const shortEvidence=(text:string)=>text.replace(/Â/g,'').replace(/\s*A tie pushes the leg\.?/gi,'').split(';')[0].replace(/\. (Milestone|Accepted|Tied projections).*$/,'');
@@ -11,7 +11,7 @@ export function betMonitor(p:Pick,data:any):BetMonitor{
  const addPlayer=(id:string)=>{const player=players.find(t=>t.id===id);if(player){
   const kickoff=Date.parse(player.kickoff??'');
   const gameTime=Number.isFinite(kickoff)?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(kickoff):null;
-  output.rows.push({name:player.name,avatar:player.headshot,current:numeric(player.current),projected:player.gameState==='post'?undefined:numeric(player.liveProjection??player.projection),final:player.gameState==='post',info:[player.position,player.nflTeam,player.opponent&&`${player.homeAway==='away'?'@':'vs.'} ${player.opponent}`,gameTime,player.gameState==='in'?'In Progress':null].filter(Boolean).join(' · ')});
+  output.rows.push({name:player.name,avatar:player.headshot,current:numeric(player.current),projected:player.gameState==='post'?undefined:numeric(player.liveProjection??player.projection),final:player.gameState==='post',info:[player.position,player.nflTeam,player.opponent&&`${player.homeAway==='away'?'@':'vs.'} ${player.opponent}`].filter(Boolean).join(' · '),gameTime:[gameTime,player.gameState==='in'?'In Progress':null].filter(Boolean).join(' · ')});
  }};
  const team=(id:string)=>teams.find(t=>t.id===id);
  const actual=numeric(p.actualValue);
@@ -89,7 +89,8 @@ export function betMonitor(p:Pick,data:any):BetMonitor{
   if(leader!==null){
    const selectedId=p.teamId??c.team_id,selectedIndex=currentWeek?selectedId===c.away_team_id?0:1:0;
    const handicap=leader===selectedIndex?p.line:-p.line,margin=Math.abs(a-b);
-   output.rows[leader].annotation=`${handicap>0?'+':''}${handicap} · ${output.rows.every(r=>r.final)?'Won By':'Leads By'} ${margin.toFixed(2)}`;
+   output.rows[leader].annotation=`${handicap>0?'+':''}${handicap}`;
+   output.rows[leader].outcome=`${output.rows.every(r=>r.final)?'Won By':'Leads By'} ${margin.toFixed(2)}`;
    output.metrics=output.metrics.filter(m=>m.label!=='Winning Margin');
   }
  }

@@ -267,3 +267,6 @@
 .grouped-picks:not(.draft-picks) .slip-selection{align-items:flex-start}
 
 .bet-monitor-margin{margin-left:4px;font-size:10px;font-weight:500;color:var(--muted);white-space:normal}
+.bet-monitor-outcome,.bet-monitor-time{display:block;font-size:10px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.h2h-pick-label,.h2h-pick-label>span{display:block;min-width:0;overflow-wrap:anywhere}
+.h2h-pick-opponent{font-weight:500}
