@@ -38,6 +38,13 @@ export function betMonitor(p:Pick,data:any):BetMonitor{
    const selected=team(p.teamId??c.team_id);if(selected&&!output.rows.some(r=>r.name===selected.name))addTeam(selected);
   }else{
    const qualifies=(t:any,value:number)=>kind==='weekly_any_below_100'?value<100:kind==='weekly_count_projection'?value>Number(meta.projection_targets?.[t.id]??payload.openingTargets?.[t.id]??Infinity):value>=(kind==='weekly_any_200'?200:150);
+   if(settled&&['weekly_any_below_100','weekly_any_200'].includes(kind)){
+    const proof=rows.filter(t=>t.finished&&qualifies(t,t.observed));
+    if(proof.length)for(const t of proof)addTeam(t);
+    else if(final){const ordered=[...rows].sort((a,b)=>(kind==='weekly_any_below_100'?1:-1)*(a.observed-b.observed));addTeam(ordered[0]);output.note=kind==='weekly_any_below_100'?'No Team Finished Below 100':'No Team Reached 200';}
+    else output.note=shortEvidence(p.result?.summary??'');
+    return output;
+   }
    output.metrics.push({label:final?'Qualifying Teams':'Current Teams',value:rows.filter(t=>qualifies(t,t.observed)).length});
    if(!final)output.metrics.push({label:'Projected Teams',value:rows.filter(t=>qualifies(t,projected(t))).length});
    const candidates=rows.filter(t=>qualifies(t,projected(t))||t.finished&&qualifies(t,t.observed));

@@ -13,6 +13,8 @@ assert.equal(betMonitor(pick('player_points',{player_id:'p'}),data).rows.length,
 assert.deepEqual(betMonitor(pick('weekly_average'),data).rows.map(r=>[r.current,r.projected]),[[95,125]]);
 assert.deepEqual(betMonitor(pick('weekly_any_below_100'),data).metrics.map(r=>r.value),[1,0]);
 assert.equal(betMonitor(pick('weekly_any_below_100'),data).rows[0].name,'Away');
+const proved=structuredClone(data);proved.book.payload.teams[0].finished=true;
+const settledSpecial=betMonitor(pick('weekly_any_below_100',{}, {result:{status:'Won',summary:'Away finished with 90.00.'}}),proved);assert.equal(settledSpecial.rows.length,1);assert.equal(settledSpecial.rows[0].final,true);assert.equal(settledSpecial.metrics.length,0);
 assert.deepEqual(betMonitor(pick('weekly_count_projection',{projection_targets:{a:110,b:140}}),data).metrics.map(r=>r.value),[0,1]);
 assert.equal(betMonitor(pick('weekly_high'),data).rows[0].name,'Home');
 assert.equal(betMonitor(pick('weekly_low'),data).rows[0].name,'Away');
