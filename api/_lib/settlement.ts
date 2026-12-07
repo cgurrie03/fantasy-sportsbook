@@ -25,7 +25,7 @@ export interface LegInput {
 export interface FinalResults {
   final: boolean;
   teams: Record<string, { name: string; points: number; final?: boolean }>;
-  players: Record<string, { played: boolean; points: number; final?: boolean }>;
+  players: Record<string, { played: boolean; points: number; final?: boolean; absenceReason?:string }>;
 }
 export interface LegResult {
   id: string;
@@ -61,6 +61,13 @@ export function settleLeg(leg: LegInput, results: FinalResults): LegResult {
     if(!['yes','no'].includes(c.side))return pending('Accepted Yes/No selection is missing.');
     const qualifying=rows.find(([id,t])=>teamFinal(id)&&(c.kind==='weekly_any_below_100'?t.points<100:t.points>=200));
     if(qualifying){const [,t]=qualifying;return {id:leg.id,status:c.side==='yes'?'WON':'LOST',actual_value:t.points,evidence:`${t.name} finished with ${t.points.toFixed(2)}.`};}
+  }
+  if(c.kind==='player_h2h'&&['home','away'].includes(c.side)){
+    const ids=[c.metadata?.player_id,c.metadata?.opponent_player_id];
+    if(ids.every(id=>typeof id==='string'&&id.length>0)){
+      const absent=ids.map(id=>results.players[id!]).find(p=>p?.played===false&&(p.final??results.final));
+      if(absent)return {id:leg.id,status:'PUSH',actual_value:null,evidence:absent.absenceReason??'A head-to-head player did not play; leg pushed.'};
+    }
   }
   const ids=['position_group','matchup_window'].includes(c.kind)?[...(c.metadata?.home_player_ids??[]),...(c.metadata?.away_player_ids??[])]:
     c.kind==='player_h2h'?[c.metadata?.player_id??'',c.metadata?.opponent_player_id??'']:

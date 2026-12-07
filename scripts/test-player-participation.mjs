@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {playerParticipation} from '../visual/server/player-participation.ts';
+import {settleLeg} from '../visual/server/settlement.ts';
+import {settleDevWeeks} from '../visual/server/dev-results.ts';
+import {acceptedTicketBoost} from '../visual/src/acceptedTicketBoost.ts';
+const kickoff=Date.parse('2026-12-06T18:00:00Z');
+const fixture={id:'tuten',week:13,currentWeek:13,season:2026,value:0,stat:undefined,projection:{player_id:'tuten',team:'JAX',game_id:'g',player:{first_name:'Bhayshul',last_name:'Tuten',injury_status:'Out',news_updated:kickoff-86400000}},stats:[{player_id:'teammate',team:'JAX',stats:{gp:1}}],games:[{game_id:'g',week:13,season:2026,status:'complete',start_time:kickoff,metadata:{home_team:'CHI',away_team:'JAX'}}]};
+const resolved=playerParticipation(fixture);assert.equal(resolved.final,true);assert.equal(resolved.played,false);assert.match(resolved.absenceReason,/Tuten did not play/);
+for(const change of [{currentWeek:14},{value:1},{projection:{...fixture.projection,game_id:'other'}},{projection:{...fixture.projection,player:{...fixture.projection.player,injury_status:'Questionable'}}},{projection:{...fixture.projection,player:{...fixture.projection.player,news_updated:kickoff+1}}},{stats:[]}])assert.equal(playerParticipation({...fixture,...change}).final,false,'Ambiguous zero-point result stays pending');
+const played=playerParticipation({...fixture,stat:{team:'JAX',stats:{gp:1}}});assert(played.played&&played.final,'Zero-scoring participation is a played game, even with an injury tag');
+assert(playerParticipation({...fixture,stat:{team:'JAX',stats:{off_snp:1}}}).played);
+assert.equal(playerParticipation({...fixture,games:[{...fixture.games[0],status:'pre_game'}]}).final,false);
+const leg={id:'h2h',accepted_line:null,settlement_context:{kind:'player_h2h',side:'away',team_id:'a',home_team_id:'b',away_team_id:'a',metadata:{player_id:'price',opponent_player_id:'tuten'}}};
+assert.equal(settleLeg(leg,{final:false,teams:{},players:{tuten:{...resolved,points:0},price:{played:false,final:false,points:0}}}).status,'PUSH','One confirmed DNP pushes before the opponent plays');
+assert.equal(settleLeg(leg,{final:false,teams:{},players:{tuten:{played:false,final:false,points:0}}}).status,'OPEN');
+const ticket={id:'ticket',market_week:13,ticket_legs:[{...leg,status:'OPEN'}]},calls=[];
+const db=async(path,method,body)=>{
+ if(path==='rpc/dev_weekly_settlement_candidates')return [ticket];if(path.startsWith('league_result_weeks'))return [];
+ if(path.startsWith('teams?'))return [{id:'a',roster_id:1,team_name:'A'},{id:'b',roster_id:2,team_name:'B'}];if(path.startsWith('sportsbook_boards'))return [{market_week:13}];
+ if(path==='rpc/settle_dev_ticket'){calls.push(body);return {status:'PUSH'};}throw Error(path);
+};
+const read=async url=>{
+ if(url.includes('/matchups/'))return [{roster_id:1,points:0,players:['tuten'],starters:['tuten'],players_points:{tuten:0}},{roster_id:2,points:0,players:['price'],starters:['price'],players_points:{price:0}}];
+ if(url.includes('/projections/'))return [fixture.projection,{player_id:'price',team:'SEA'}];if(url.includes('/stats/'))return fixture.stats;
+ if(url.includes('/scores/'))return [...fixture.games,{game_id:'next',week:13,season:2026,status:'pre_game',metadata:{home_team:'SEA',away_team:'SF'}}];return {scoring_settings:{}};
+};
+assert.equal(await settleDevWeeks(db,{week:13,season:2026},fixture.games,read),1);assert.equal(calls[0].p_results[0].status,'PUSH');
+assert.equal(acceptedTicketBoost({accepted_combined_odds:959,ticket_legs:[190,-170,-230,-320].map(accepted_odds=>({accepted_odds}))}),25,'Preserve the accepted 25% ticket boost after a push');
+assert.equal(acceptedTicketBoost({accepted_combined_odds:233,ticket_legs:[100,-150].map(accepted_odds=>({accepted_odds}))}),0);
+console.log('PASS: game-linked pre-kickoff Out report + final game + zero + teammate coverage, no historical/current-tag guessing, real zero-point participation, and immediate H2H push through the result worker. No hosted changes.');

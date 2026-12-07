@@ -1,5 +1,6 @@
 import {settleLeg} from './settlement.ts';
 import {score} from './line-model.ts';
+import {playerParticipation} from './player-participation.ts';
 const ID='13121261-5398-4391-8240-000000000003',SL='1312126153980391424';
 type Db = (path: string, method?: string, body?: unknown) => Promise<any>;
 
@@ -47,14 +48,10 @@ export async function settleDevWeeks(db:Db,state:any,schedule:any[],read=sleeper
    const m=l.settlement_context?.metadata??{};return [m.player_id,m.opponent_player_id,...m.home_player_ids??[],...m.away_player_ids??[]].filter(Boolean);
   }))].map(String));
   for(const id of ids){
-   const stat:any=statsById.get(id),projection:any=projectionById.get(id),nflTeam=stat?.team??projection?.team;
-   const bye=!!projection&&!!nflTeam&&!scheduledNfl.has(normalized(nflTeam));
-   const final=!!nflTeam&&(finalNfl.has(normalized(nflTeam))||bye);
+   const stat:any=statsById.get(id),projection:any=projectionById.get(id);
    const value=rows.map((r:any)=>r.players_points?.[id]).find(Number.isFinite);
-   // Zero points do not prove participation. Missing stats stay pending rather than paying a guessed result.
-   const participated=Number(stat?.stats?.gp)>0||['off_snp','def_snp','st_snp'].some(key=>Number(stat?.stats?.[key])>0)||!!stat&&String(stat.player_id)===nflTeam;
-   const known=participated||stat?.stats?.gp===0||stat?.stats?.gms_active===0||bye||!!nflTeam&&canceledNfl.has(normalized(nflTeam));
-   players[id]={played:participated,points:value??(stat?.stats?score(stat.stats,league.scoring_settings):0),final:final&&known};
+   const participation=playerParticipation({id,stat,projection,games,stats,week,currentWeek:Number(state.week),season:Number(state.season),value});
+   players[id]={...participation,points:value??(stat?.stats?score(stat.stats,league.scoring_settings):0)};
   }
   for(const t of teams){const x=rows.find((r:any)=>r.roster_id===t.roster_id);if(!x)continue;
    const starters=(x.starters??[]).map(String).filter((id:string)=>id!=='0');
